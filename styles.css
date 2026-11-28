@@ -206,8 +206,17 @@ details.counts summary { cursor: pointer; color: var(--accent); }
 .t-ico { width: 18px; height: 18px; vertical-align: -4px; margin-right: 4px; }
 .t-ico.sm { width: 14px; height: 14px; vertical-align: -2px; margin-right: 3px; }
 .types .type { white-space: nowrap; } .types .type + .type { margin-left: 10px; }
-.moves { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.moves { display: flex; flex-direction: column; gap: 2px; }
+.mv-line { display: flex; flex-wrap: wrap; gap: 2px 12px; }
 .moves .move { white-space: nowrap; }
 .mv-t { color: var(--muted); font-weight: normal; }
 .ico-wrap { position: relative; flex: none; display: inline-block; line-height: 0; }
 .shiny-mark { position: absolute; top: -4px; right: -6px; width: 20px; height: 20px; filter: drop-shadow(0 0 2px rgba(0,0,0,.8)); }
+/* marks on a logged Pokémon's picture: shiny top right, lucky bottom left (with the game's golden glow), Best Buddy bottom right */
+.ico-wrap.lucky::before { content: ''; position: absolute; inset: -2px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,214,90,.55) 0%, rgba(255,190,40,.25) 55%, transparent 72%); }
+.ico-wrap .ico { position: relative; }
+.mark { position: absolute; width: 20px; height: 20px; filter: drop-shadow(0 0 2px rgba(0,0,0,.8)); }
+.shiny-mark { top: -4px; right: -6px; }
+.lucky-mark { bottom: -4px; left: -6px; filter: sepia(1) saturate(4) hue-rotate(5deg) brightness(1.1) drop-shadow(0 0 2px rgba(0,0,0,.8)); }
+.bb-mark { bottom: -4px; right: -6px; }

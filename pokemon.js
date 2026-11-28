@@ -124,17 +124,19 @@ window.MonPage = (function () {
     const iv = m.iv && m.iv.every((x) => x !== '' && x != null) ? m.iv : null;
     const pct = iv ? Math.round((iv[0] + iv[1] + iv[2]) / 45 * 100) : null;
     const badges = [
-      m.lucky && 'Lucky', m.bb && 'Best Buddy', m.gender === 'm' && '♂', m.gender === 'f' && '♀',
+      m.gender === 'm' && '♂', m.gender === 'f' && '♀',
       m.mega && `${tempLabel(e)} ${MEGA[m.mega]}`,
     ].filter(Boolean);
     const lg = leagueBadges(e, m);
     const tags = (m.tags || []).map((t) => '#' + t);
-    const moves = [m.fast, ...(m.charged || [])].filter(Boolean)
-      .map((id) => `<span class="move">${Catalog.typeIcon(MOVES[id] && MOVES[id].t)}${esc(moveName(id))}</span>`).join('');
+    // fast move on its own line, the charged move(s) on the next
+    const mv = (id) => `<span class="move">${Catalog.typeIcon(MOVES[id] && MOVES[id].t)}${esc(moveName(id))}</span>`;
+    const charged = (m.charged || []).filter(Boolean);
+    const moves = (m.fast ? `<div class="mv-line">${mv(m.fast)}</div>` : '') + (charged.length ? `<div class="mv-line">${charged.map(mv).join('')}</div>` : '');
     const maxm = hasMaxMoves(e, kind) && m.maxMoves && m.maxMoves.some(Boolean)
       ? `Max moves: Attack ${m.maxMoves[0] || '—'} · Guard ${m.maxMoves[1] || '—'} · Spirit ${m.maxMoves[2] || '—'}` : '';
     return `<button type="button" class="mon-card" data-uid="${m.uid}">
-      <span class="ico-wrap">${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}${m.shiny ? '<img class="shiny-mark" src="img/kinds/shiny.webp" alt="Shiny" title="Shiny">' : ''}</span>
+      <span class="ico-wrap${m.lucky ? ' lucky' : ''}">${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}${m.shiny ? '<img class="mark shiny-mark" src="img/kinds/shiny.webp" alt="Shiny" title="Shiny">' : ''}${m.lucky ? '<img class="mark lucky-mark" src="img/kinds/lucky.webp" alt="Lucky" title="Lucky">' : ''}${m.bb ? '<img class="mark bb-mark" src="img/kinds/buddy.webp" alt="Best Buddy" title="Best Buddy">' : ''}</span>
       <div class="mon-body">
         <div><span class="kind k-${kind}">${KINDS[kind]}</span> <b>${esc(m.nick || e.name)}</b>${e.form ? ` <span class="form">${esc(e.form)}</span>` : ''}</div>
         <div class="mon-stats">${m.cp ? `<b>CP ${m.cp}</b>` : ''}${m.level ? ` · Lv ${m.level}` : ''}${iv ? ` · ${pct}% (${iv.join('/')})` : ''}</div>

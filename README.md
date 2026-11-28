@@ -7,7 +7,7 @@ your progress is saved there (in `data/go-tool.json`) as well as in the browser.
 
 **Updating the Pokémon list:**
 ```
-curl -O https://raw.githubusercontent.com/PokeMiners/game_masters/master/latest/latest.json
+curl -o latest.json https://raw.githubusercontent.com/alexelgt/game_masters/master/GAME_MASTER.json
 curl -O https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/pokemon_species_names.csv
 python3 tools/build_dex.py --gm latest.json --names pokemon_species_names.csv --gm-date YYYY-MM-DD
 ```

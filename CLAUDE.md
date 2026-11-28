@@ -28,7 +28,7 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 | `store.js` | `Store`: the save, localStorage + folder file |
 | `catalog.js` | the Catalog view; exposes `window.Catalog` (DEX, BYID, VARIANTS, iconSrc, formsOf, changed) |
 | `pokemon.js` | `MonPage`: species page + log form for individual Pokémon; CP/level maths (`cpOf`, `levelsFor`) |
-| `pvp.js` | `PvP`: league caps (`LEAGUES`: Great 1,500 / Ultra 2,500), `maxCP(e)` (15/15/15 at level 50), `rank(e, iv, cap)` = IV rank by stat product at the highest level ≤50 under the cap, of 4,096 spreads (cached per species+cap) |
+| `pvp.js` | `PvP`: league caps (`LEAGUES`: Great 1,500 / Ultra 2,500 / Little 500), `maxCP(e)` (15/15/15 at level 50), `rank(e, iv, cap)` = IV rank by stat product at the highest level ≤50 under the cap, of 4,096 spreads (cached per species+cap) |
 | `moves.js` | **generated** `GOMOVES` (`{n, t, f, pve:[power, energy, ms], pvp:[power, energy, turns]}`) + `GOCPM` (CP multiplier per whole level) |
 | `tools/build_dex.py` | rebuilds `dex.js` from the game master |
 | `sprites/` | **generated** GO icons, 96px WebP: `{id}.webp`, `{id}.s.webp` (shiny), `index.js` (`window.GOSPRITES = {id: flags}`, n/s = normal/shiny, f/g = female normal/shiny `{id}.f[.s].webp`; `GOSPRITES_GMAX = {dex: 'ns'}` for `gmax-{dex}.webp`; the G-Max box only shows for those species). Entries without their own icon show their species' main icon. |
@@ -56,11 +56,17 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 
 ## PvP leagues (2026-11-28)
 - Great League and Ultra League are extra Catalog columns (purple, `lg` cells) with their **own progress bar**; they are
-  not kinds. Variants `gl`/`ul` in `catalog.js`; `finalOnly` defaults on for both. The UL column only exists when the
-  species can go over 1,500 CP.
+  not kinds. Variants `gl`/`ul` in `catalog.js`; `finalOnly` defaults on for both. A league column shows when the
+  species' max CP reaches the league's `min` (95% of the cap: GL 1,425, UL 2,375; `PvP.fits`), so Shuckle has no GL box
+  and Medicham/Azumarill/Altaria have no UL box. Below the minimum, the box still shows (and counts) once a logged
+  Pokémon of that entry is ticked for the league (Lee's call: hide irrelevant boxes, keep the option). Below the
+  minimum there is no "counts on its own"; only ticked ones count.
 - A league box fills from a logged Pokémon if the species can never pass that cap (max CP ≤ cap, e.g. Umbreon for UL),
   or if the Pokémon is ticked for that league (`m.leagues` includes `'great'`/`'ultra'`) and its CP isn't over the cap.
   So one Pokémon can fill its kind box and league boxes at once.
+- **Little Cup** (`lc`, 500 CP, min 475) comes after Ultra League. Only Pokémon that haven't evolved and still can:
+  `fs` (first stage, no `parentPokemonId`, from `build_dex.py`) and `fe === false` (`PvP.allowed`). So Pikachu (from Pichu)
+  and Ivysaur are out. It ignores "fully evolved only". **No IV rank for Little Cup** (Lee's call, `noRank`).
 - The log form shows each league's IV rank live once all three IVs are in; cards show badges like "GL #37".
 
 ## Save shape (`data/go-tool.json`)

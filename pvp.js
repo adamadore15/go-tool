@@ -4,9 +4,14 @@
 window.PvP = (function () {
   const CPM = window.GOCPM || [];
   const MAX_LEVEL = 50;
+  // min: a species only gets a league column if its max CP reaches this (95% of the cap), so ones that
+  // can't get near the cap (Shuckle in Great League, Medicham in Ultra League) don't get a box by default.
+  // Lee can still tick a logged one for the league by hand, and then its box shows and counts.
   const LEAGUES = [
-    { key: 'gl', tag: 'great', name: 'Great League', short: 'GL', cap: 1500 },
-    { key: 'ul', tag: 'ultra', name: 'Ultra League', short: 'UL', cap: 2500 },
+    { key: 'gl', tag: 'great', name: 'Great League', short: 'GL', cap: 1500, min: 1425 },
+    { key: 'ul', tag: 'ultra', name: 'Ultra League', short: 'UL', cap: 2500, min: 2375 },
+    // Little Cup: only Pokémon that haven't evolved and still can (first stage, not fully evolved). No IV rank (Lee).
+    { key: 'lc', tag: 'little', name: 'Little Cup', short: 'LC', cap: 500, min: 475, young: true, noRank: true },
   ];
   const LEVELS = [];
   for (let l = 1; l <= MAX_LEVEL; l += 0.5) LEVELS.push(l);
@@ -21,6 +26,10 @@ window.PvP = (function () {
   }
   // highest CP the species can reach (perfect IVs, level 50)
   const maxCP = (e) => cp(e.stats, [15, 15, 15], MAX_LEVEL);
+  // can this species play in the league at all (max CP at least the league's minimum)?
+  // allowed: may it enter at all (Little Cup is first-stage, unevolved only); fits: allowed and gets near the cap
+  const allowed = (e, L) => !L.young || (e.fs !== false && e.fe === false);
+  const fits = (e, L) => allowed(e, L) && maxCP(e) >= L.min;
 
   function best(stats, iv, cap) {
     let lv = null;
@@ -54,5 +63,5 @@ window.PvP = (function () {
     return r ? Object.assign({ of: t.of }, r) : null;
   }
 
-  return { LEAGUES, maxCP, rank, cp };
+  return { LEAGUES, maxCP, allowed, fits, rank, cp };
 })();

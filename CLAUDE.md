@@ -1,8 +1,12 @@
 # GO Tool — project memory (read this first)
 
 A **personal Pokémon GO companion** for one user (Lee). It tracks what the GO app itself doesn't:
-1. **Catalog** — does Lee own each species in every variant they care about (shiny, shadow, purified,
-   Dynamax…)? A completion check, *not* an IV / perfection tracker.
+1. **Catalog** — completion by **functional kind** per species/form: Regular, Shadow, Purified, Dynamax,
+   Gigantamax (Lee's model, 2026-11-28). Boxes can be ticked by hand **or** fill themselves from logged Pokémon.
+   Each species has a page listing every individual Lee has **logged**, in three layers: kind (counts for
+   completion), looks (form/costume, gender with dimorphic icon, shiny, lucky), growth (CP, IVs, level, moves,
+   second move, Mega level Base/High/Max/Super Max, Max move levels). Shiny/Lucky boxes are optional extras in
+   Settings. Logging is done **on the PC** (no phone sync needed).
 2. **GO Battle League log** — per-season rating, teams and notes (next).
 3. **Raid Challenge log** — a "solo Dex" of raid bosses with clear times, revisited to beat them (later).
 
@@ -22,9 +26,11 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 | `dex.js` | **generated** Pokémon list (`window.GODEX`, `GODEX_META`). Never hand-edit. |
 | `dex-extra.js` | hand-kept fixes on top of `dex.js` (`add` / `fix` / `hide`) for anything the game data lags on |
 | `store.js` | `Store`: the save, localStorage + folder file |
-| `catalog.js` | the Catalog view |
+| `catalog.js` | the Catalog view; exposes `window.Catalog` (DEX, BYID, VARIANTS, iconSrc, formsOf, changed) |
+| `pokemon.js` | `MonPage`: species page + log form for individual Pokémon; CP/level maths (`cpOf`, `levelsFor`) |
+| `moves.js` | **generated** `GOMOVES` (`{n, t, f, pve:[power, energy, ms], pvp:[power, energy, turns]}`) + `GOCPM` (CP multiplier per whole level) |
 | `tools/build_dex.py` | rebuilds `dex.js` from the game master |
-| `sprites/` | **generated** GO icons, 96px WebP: `{id}.webp`, `{id}.s.webp` (shiny), `index.js` (`window.GOSPRITES = {id: 'n'|'ns'}`). Entries without their own icon show their species' main icon. |
+| `sprites/` | **generated** GO icons, 96px WebP: `{id}.webp`, `{id}.s.webp` (shiny), `index.js` (`window.GOSPRITES = {id: flags}`, n/s = normal/shiny, f/g = female normal/shiny `{id}.f[.s].webp`; `GOSPRITES_GMAX = {dex: 'ns'}` for `gmax-{dex}.webp`; the G-Max box only shows for those species). Entries without their own icon show their species' main icon. |
 | `tools/fetch_sprites.py` | fetches icons from PokeMiners `pogo_assets` ("Images/Pokemon - 256x256/Addressable Assets": `pm{dex}[.f{FORM}|.c{COSTUME}][.s].icon.png`). Lists files via a blob-less git clone, trims margins, saves WebP. `--retry` re-tries entries without icons. |
 | `tools/diff_dex.py` | summarises what changed between two `dex.js` files (for the refresh PR) |
 | `.github/workflows/refresh-data.yml` | **daily** at 13:00 UTC: re-downloads the data, rebuilds `dex.js`, and fetches missing icons, and opens/updates a `data-refresh` PR only if `dex.js` or `sprites/` changed. Also runnable from the Actions tab. Needs the repo setting "Allow GitHub Actions to create and approve pull requests". After Lee merges it, copy `dex.js` and `sprites/` to OneDrive. |
@@ -44,7 +50,9 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
   ("doesn't exist" mode, stored as `'na'`).
 
 ## Save shape (`data/go-tool.json`)
-`{ version, savedAt, settings: { variants: {normal, shiny, …}, cats: {base, regional, form, costume} }, owned: { <entryId>: { <variant>: 1 | 'na' } } }`
+`{ version, savedAt, settings: { variants: {normal, shiny, …}, cats: {base, regional, form, costume} }, owned: { <entryId>: { <variant>: 1 | 'na' } }, mons: [ …logged Pokémon, fields documented at the top of pokemon.js ] }`
+Save `version: 2` reset the box choices to the functional kinds; older ticks in `owned` are kept.
+A box is "have" if ticked (`owned`) or any logged Pokémon of that entry matches the variant (`VARIANTS[].match`).
 
 ## Working with Lee
 - **No coding background.** Plain language, click-by-click steps, readable PR descriptions.

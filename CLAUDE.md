@@ -24,8 +24,10 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 | `store.js` | `Store`: the save, localStorage + folder file |
 | `catalog.js` | the Catalog view |
 | `tools/build_dex.py` | rebuilds `dex.js` from the game master |
+| `sprites/` | **generated** GO icons, 96px WebP: `{id}.webp`, `{id}.s.webp` (shiny), `index.js` (`window.GOSPRITES = {id: 'n'|'ns'}`). Entries without their own icon show their species' main icon. |
+| `tools/fetch_sprites.py` | fetches icons from PokeMiners `pogo_assets` ("Images/Pokemon - 256x256/Addressable Assets": `pm{dex}[.f{FORM}|.c{COSTUME}][.s].icon.png`). Lists files via a blob-less git clone, trims margins, saves WebP. `--retry` re-tries entries without icons. |
 | `tools/diff_dex.py` | summarises what changed between two `dex.js` files (for the refresh PR) |
-| `.github/workflows/refresh-data.yml` | **daily** at 13:00 UTC: re-downloads the data, rebuilds `dex.js`, and opens/updates a `data-refresh` PR only if the Pokémon list changed. Also runnable from the Actions tab. Needs the repo setting "Allow GitHub Actions to create and approve pull requests". After Lee merges it, copy `dex.js` to OneDrive. |
+| `.github/workflows/refresh-data.yml` | **daily** at 13:00 UTC: re-downloads the data, rebuilds `dex.js`, and fetches missing icons, and opens/updates a `data-refresh` PR only if `dex.js` or `sprites/` changed. Also runnable from the Actions tab. Needs the repo setting "Allow GitHub Actions to create and approve pull requests". After Lee merges it, copy `dex.js` and `sprites/` to OneDrive. |
 
 ## Pokémon data
 - Source: **alexelgt game master** (`raw.githubusercontent.com/alexelgt/game_masters/master/GAME_MASTER.json`), the

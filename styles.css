@@ -64,3 +64,6 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .ev-item { padding: 6px 0; border-bottom: 1px solid var(--line); }
 .ev-miss { color: #c0392b; } .ev-ok { color: var(--have); }
 @media (max-width: 600px) { .conn { margin-left: 0; } .cell { min-width: 0; } .progress { flex-direction: column; align-items: stretch; gap: 4px; } .pbar { flex: none; } }
+.ico { width: 48px; height: 48px; flex: none; object-fit: contain; }
+.ico.none { display: grid; place-items: center; font-size: 11px; color: var(--muted); border: 1px dashed var(--line); border-radius: 50%; }
+.row-e { padding: 4px 12px 4px 6px; }

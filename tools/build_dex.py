@@ -155,6 +155,7 @@ def main():
                 'stats': [st.get('baseAttack'), st.get('baseDefense'), st.get('baseStamina')],
                 'g': genders.get(sid, 'mf'),
                 'fe': not any('evolution' in b for b in r.get('evolutionBranch', [])),
+                'fs': not r.get('parentPokemonId'),  # first stage: doesn't evolve from anything (Little Cup)
                 'fm': [m for m in r.get('quickMoves', []) if isinstance(m, str)],
                 'cm': [m for m in r.get('cinematicMoves', []) if isinstance(m, str)],
                 'efm': [m for m in r.get('eliteQuickMove', []) if isinstance(m, str)],

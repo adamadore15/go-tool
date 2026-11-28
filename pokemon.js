@@ -152,7 +152,7 @@ window.MonPage = (function () {
     return PvP.LEAGUES.map((L) => {
       const top = PvP.maxCP(e), fits = PvP.fits(e, L), auto = fits && top <= L.cap;
       // Ultra League makes no sense for a species that can't even pass the Great League cap
-      if (!fits && top <= PvP.LEAGUES[0].cap && L !== PvP.LEAGUES[0]) return '';
+      if (!PvP.allowed(e, L) || (!fits && L.key === 'ul' && top <= PvP.LEAGUES[0].cap)) return '';
       const on = (m.leagues || []).includes(L.tag);
       const over = m.cp !== '' && m.cp != null && Number(m.cp) > L.cap;
       const r = leagueRank(e, m, L);
@@ -160,7 +160,8 @@ window.MonPage = (function () {
       if (!fits) lines.push(`Max CP ${fmt(top)} is low for ${L.name}, so it has no box unless you tick this.`);
       if (auto) lines.push(`Can never go over ${fmt(L.cap)} CP (max ${fmt(top)}), so it counts for ${L.name} on its own.`);
       else if (over) lines.push(`<span class="ev-miss">CP ${fmt(Number(m.cp))} is over the ${fmt(L.cap)} cap, so it won't count here.</span>`);
-      lines.push(r ? `IV rank <b>${fmt(r.rank)}</b> of ${fmt(r.of)} (${r.pct}% of the best), best at level ${r.level} / CP ${fmt(r.cp)}.`
+      if (L.noRank && !over) lines.push(`Tick it if you're keeping it for ${L.name} (${fmt(L.cap)} CP).`);
+      if (!L.noRank) lines.push(r ? `IV rank <b>${fmt(r.rank)}</b> of ${fmt(r.of)} (${r.pct}% of the best), best at level ${r.level} / CP ${fmt(r.cp)}.`
         : ivOk(m) ? 'These IVs can’t get under the cap at any level.' : 'Enter all three IVs to see its rank.');
       return `<div class="lg-row">
         ${auto ? `<b>${L.name}</b>` : `<label class="chk"><input type="checkbox" name="lg_${L.tag}"${on ? ' checked' : ''}> <b>${L.name}</b></label>`}
@@ -169,9 +170,9 @@ window.MonPage = (function () {
   }
   // short card badges: "GL #37" for the leagues it's for (or counts for on its own)
   function leagueBadges(e, m) {
-    return PvP.LEAGUES.filter((L) => (m.leagues || []).includes(L.tag) || (PvP.fits(e, L) && PvP.maxCP(e) <= L.cap))
+    return PvP.LEAGUES.filter((L) => PvP.allowed(e, L)).filter((L) => (m.leagues || []).includes(L.tag) || (PvP.fits(e, L) && PvP.maxCP(e) <= L.cap))
       .map((L) => { const r = leagueRank(e, m, L);
-        return m.cp !== '' && m.cp != null && Number(m.cp) > L.cap ? L.short + ' (CP too high)' : L.short + (r ? ' #' + r.rank : ''); });
+        return m.cp !== '' && m.cp != null && Number(m.cp) > L.cap ? L.short + ' (CP too high)' : L.short + (r && !L.noRank ? ' #' + r.rank : ''); });
   }
 
   // ---- the log form ----

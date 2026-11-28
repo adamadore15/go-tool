@@ -17,6 +17,8 @@
       match: (m, e) => leagueMatch(m, e, PvP.LEAGUES[0]) },
     { key: 'ul', label: 'Ultra League', league: PvP.LEAGUES[1], applies: (e) => leagueShown(e, PvP.LEAGUES[1]),
       match: (m, e) => leagueMatch(m, e, PvP.LEAGUES[1]) },
+    { key: 'lc', label: 'Little Cup', league: PvP.LEAGUES[2], applies: (e) => leagueShown(e, PvP.LEAGUES[2]),
+      match: (m, e) => leagueMatch(m, e, PvP.LEAGUES[2]) },
   ];
   // A logged Pokémon fills a league box when it's tagged for that league and its CP fits the cap.
   // If the species can never go over the cap (e.g. Umbreon for Ultra League), any one you've logged counts.
@@ -27,7 +29,7 @@
     return (m.leagues || []).includes(L.tag) && cpOk;
   }
   function leagueShown(e, L) {
-    return PvP.fits(e, L) || monsOf(e.id).some((m) => (m.leagues || []).includes(L.tag));
+    return PvP.fits(e, L) || (PvP.allowed(e, L) && monsOf(e.id).some((m) => (m.leagues || []).includes(L.tag)));
   }
   const CATS = [
     { key: 'base', label: 'Main form of each Pokémon' },
@@ -74,7 +76,7 @@
   function byDefault(e, v) {
     const S = Store.settings();
     if (!S.variants[v.key]) return false;
-    if ((S.finalOnly || {})[v.key] && e.fe === false) return false;
+    if ((S.finalOnly || {})[v.key] && e.fe === false && !(v.league && v.league.young)) return false;
     return true;
   }
   function applies(e, v) {
@@ -225,7 +227,7 @@
     $('variantOpts').innerHTML = `<table class="rules"><tr><th></th><th>Counts</th><th>Fully evolved only</th></tr>` +
       VARIANTS.map((v) => `<tr><td>${v.label}${v.extra ? ' <span class="hint">(looks only)</span>' : ''}${v.league ? ` <span class="hint">(PvP, ${v.league.cap.toLocaleString()} CP)</span>` : ''}</td>
         <td><input type="checkbox" data-sv="${v.key}" ${s.variants[v.key] ? 'checked' : ''} aria-label="${v.label} counts"></td>
-        <td><input type="checkbox" data-sf="${v.key}" ${fo[v.key] ? 'checked' : ''} ${s.variants[v.key] ? '' : 'disabled'} aria-label="${v.label} fully evolved only"></td></tr>`).join('') +
+        <td>${v.league && v.league.young ? '<span class="hint">unevolved only</span>' : `<input type="checkbox" data-sf="${v.key}" ${fo[v.key] ? 'checked' : ''} ${s.variants[v.key] ? '' : 'disabled'} aria-label="${v.label} fully evolved only">`}</td></tr>`).join('') +
       `</table><p class="hint">You can also change this for a single Pokémon from its own page.</p>`;
     $('catOpts').innerHTML = CATS.map((c) => `<label><input type="checkbox" data-sc="${c.key}" ${s.cats[c.key] ? 'checked' : ''}> ${c.label}</label>`).join('');
     const m = window.GODEX_META || {};

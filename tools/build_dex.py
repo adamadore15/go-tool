@@ -1,0 +1,133 @@
+"""Builds dex.js (the baked Pokémon list GO Tool uses) from the Pokémon GO game master.
+
+Usage:
+    python3 tools/build_dex.py --gm latest.json --names pokemon_species_names.csv --gm-date 2026-08-28
+
+Sources (both public):
+  - Game master: https://raw.githubusercontent.com/PokeMiners/game_masters/master/latest/latest.json
+  - English names: https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/pokemon_species_names.csv
+
+Anything the game master is missing or wrong about goes in dex-extra.js, which the app merges in
+on top of this file, so a late game-master update never blocks Lee.
+"""
+import argparse, csv, json, re, datetime
+
+REGIONAL = {'ALOLA': 'Alolan', 'GALARIAN': 'Galarian', 'HISUIAN': 'Hisuian', 'PALDEA': 'Paldean'}
+TYPES = lambda t: t.replace('POKEMON_TYPE_', '').title() if t else None
+GENS = [(151, 1), (251, 2), (386, 3), (493, 4), (649, 5), (721, 6), (809, 7), (905, 8), (1025, 9)]
+
+
+def gen_of(n):
+    if n in (808, 809):  # Meltan / Melmetal are Gen 7 by number but GO-only; keep by number
+        return 7
+    for top, g in GENS:
+        if n <= top:
+            return g
+    return 9
+
+
+def form_label(species_id, form):
+    """'RATTATA_ALOLA' -> 'Alolan', 'PIKACHU_FALL_2019' -> 'Fall 2019'."""
+    rest = form[len(species_id) + 1:] if form.startswith(species_id + '_') else form
+    words = rest.split('_')
+    out = []
+    for w in words:
+        out.append(REGIONAL.get(w, w.title() if not w.isdigit() else w))
+    return ' '.join(out)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--gm', required=True)
+    ap.add_argument('--names', required=True)
+    ap.add_argument('--gm-date', default='', help='date of the game master (latest/timestamp.txt), YYYY-MM-DD')
+    ap.add_argument('--out', default='dex.js')
+    a = ap.parse_args()
+
+    names = {}
+    with open(a.names, encoding='utf-8') as f:
+        for row in csv.DictReader(f):
+            if row['local_language_id'] == '9':
+                names[int(row['pokemon_species_id'])] = row['name']
+
+    gm = json.load(open(a.gm, encoding='utf-8'))
+    costume = set()
+    for t in gm:
+        fs = t['data'].get('formSettings')
+        if fs:
+            for fm in fs.get('forms', []):
+                if fm.get('isCostume'):
+                    costume.add(fm['form'])
+
+    by_species = {}
+    for t in gm:
+        p = t['data'].get('pokemonSettings')
+        if not p:
+            continue
+        m = re.match(r'^V(\d{4})_POKEMON_', t['templateId'])
+        if not m:
+            continue
+        num = int(m.group(1))
+        by_species.setdefault(p['pokemonId'], {'num': num, 'rows': []})['rows'].append(p)
+
+    entries = []
+    for sid, s in by_species.items():
+        rows = s['rows']
+        formed = [r for r in rows if r.get('form')]
+        # drop the formless duplicate when the species has real form rows
+        if formed:
+            rows = [r for r in formed if not re.search(r'_(SHADOW|PURIFIED|S)$', r['form'])]
+        is_regional = lambda f: any('_' + k in f for k in REGIONAL)
+        has_normal = any(r.get('form', '').endswith('_NORMAL') for r in rows)
+        base_form = None
+        if not has_normal and rows:
+            plain = [r for r in rows if not is_regional(r.get('form') or '')]
+            base_form = (plain or rows)[0].get('form') or ''
+        seen = set()
+        for r in rows:
+            form = r.get('form') or ''
+            if form in seen:
+                continue
+            seen.add(form)
+            if form in costume or (re.search(r'_20\d\d', form) and not is_regional(form)):
+                costume.add(form)
+            if not form or form.endswith('_NORMAL') or form == base_form:
+                cat, label = 'base', ''
+            elif is_regional(form) and form not in costume:
+                cat, label = 'regional', form_label(sid, form)
+            elif form in costume:
+                cat, label = 'costume', form_label(sid, form)
+            else:
+                cat, label = 'form', form_label(sid, form)
+            if cat == 'base' and form and not form.endswith('_NORMAL'):
+                label = form_label(sid, form)
+            st = r.get('stats', {})
+            entries.append({
+                'id': form or sid,
+                'num': s['num'],
+                'name': names.get(s['num'], sid.replace('_', ' ').title()),
+                'form': label,
+                'cat': cat,
+                'gen': gen_of(s['num']),
+                'types': [x for x in (TYPES(r.get('type')), TYPES(r.get('type2'))) if x],
+                'cls': (r.get('pokemonClass') or '').replace('POKEMON_CLASS_', '').lower() or None,
+                'shadow': 'shadow' in r,
+                'mega': bool(r.get('tempEvoOverrides')),
+                'stats': [st.get('baseAttack'), st.get('baseDefense'), st.get('baseStamina')],
+            })
+
+    order = {'base': 0, 'regional': 1, 'form': 2, 'costume': 3}
+    entries.sort(key=lambda e: (e['num'], order[e['cat']], e['form']))
+    meta = {'built': datetime.date.today().isoformat(), 'gameData': a.gm_date or None, 'source': 'PokeMiners game master', 'count': len(entries)}
+    with open(a.out, 'w', encoding='utf-8') as f:
+        f.write('// Generated by tools/build_dex.py. Do not edit by hand; put fixes in dex-extra.js.\n')
+        f.write('window.GODEX_META = ' + json.dumps(meta) + ';\n')
+        f.write('window.GODEX = [\n')
+        f.write(',\n'.join(json.dumps(e, ensure_ascii=False, separators=(',', ':')) for e in entries))
+        f.write('\n];\n')
+    from collections import Counter
+    print(meta, Counter(e['cat'] for e in entries))
+
+
+if __name__ == '__main__':
+    main()

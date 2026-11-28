@@ -11,7 +11,7 @@
   <div class="brand">GO Tool</div>
   <nav class="tabs">
     <button class="tab active" data-view="catalog">Catalog</button>
-    <button class="tab" data-view="gbl" disabled title="Coming next">Battle League</button>
+    <button class="tab" data-view="gbl">Battle League</button>
     <button class="tab" data-view="raids" disabled title="Coming later">Raids</button>
   </nav>
   <div class="conn">
@@ -54,6 +54,19 @@
   <div id="more" class="more"></div>
 </main>
 
+<main id="view-gbl" hidden>
+  <section class="bar">
+    <select id="gblSeason" aria-label="Season"></select>
+    <div class="seg"><button class="tab" data-gpage="season">Season</button><button class="tab" data-gpage="roster">Roster</button></div>
+    <button id="gblLog" class="btn">+ Log a set</button>
+    <button id="gblAddSeason" class="btn ghost">Add a season</button>
+  </section>
+  <div id="gblBody"></div>
+</main>
+<dialog id="setDlg" class="wide"><form class="dlg" id="setForm" autocomplete="off"></form></dialog>
+<dialog id="seasonDlg" class="wide"><form class="dlg" id="seasonForm" autocomplete="off"></form></dialog>
+<datalist id="gblSpecies"></datalist>
+
 <dialog id="eventDlg">
   <form method="dialog" class="dlg">
     <h2>Event check</h2>
@@ -91,5 +104,7 @@
 <script src="store.js"></script>
 <script src="catalog.js"></script>
 <script src="pokemon.js"></script>
+<script src="gbl-data.js"></script>
+<script src="gbl.js"></script>
 </body>
 </html>

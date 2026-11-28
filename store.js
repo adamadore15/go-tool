@@ -17,6 +17,8 @@ window.Store = (function () {
     owned: {},
     // individual Pokémon Lee has logged (see pokemon.js for the fields)
     mons: [],
+    // GO Battle League log (see gbl.js): sets played, and seasons added by pasting a schedule
+    gbl: { sets: [], seasons: [] },
   });
 
   let save = DEFAULT();
@@ -38,6 +40,7 @@ window.Store = (function () {
     out.settings.species = (s.settings || {}).species || {};
     out.owned = s.owned || {};
     out.mons = s.mons || [];
+    out.gbl = Object.assign({ sets: [], seasons: [] }, s.gbl || {});
     return out;
   }
 
@@ -156,6 +159,9 @@ window.Store = (function () {
   return {
     get, set, mons, putMon, deleteMon, connect, hasRemembered, on, exportJSON, importJSON,
     settings: () => save.settings,
+    gbl: () => save.gbl,
+    gblChanged: changed,
+    uid,
     settingsChanged: changed,
     isLive: () => live,
   };

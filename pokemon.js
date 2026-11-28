@@ -6,7 +6,8 @@
 //   nick, gender: 'm'|'f'|'', shiny, lucky, bb (Best Buddy)    <- looks
 //   cp, iv: [atk, def, hp], level (its own level; a Best Buddy shows +1 while it's your buddy), fast, charged: [move, move|''],
 //   mega: 0..4 (none/Base/High/Max/Super Max), maxMoves: [attack, guard, spirit]  <- growth
-//   leagues: ['great'|'ultra'] (PvP teams it is for; a species that can't pass the cap counts on its own),
+//   leagues: ['great'|'ultra'|'little'|'master'] (PvP teams it is for: its GBL roster; a species that can't pass the cap
+//            fills its Catalog league box on its own, but only ticked ones go on the roster),
 //   tags: [..], notes }
 window.MonPage = (function () {
   const MOVES = window.GOMOVES || {};
@@ -163,28 +164,31 @@ window.MonPage = (function () {
   function leagueRank(e, m, L, bb) { return ivOk(m) ? PvP.rank(e, m.iv.map(Number), L.cap, bb) : null; }
   function leagueHTML(e, m) {
     return PvP.LEAGUES.map((L) => {
-      const top = PvP.maxCP(e, m.bb), fits = PvP.fits(e, L), auto = fits && top <= L.cap;
+      const top = PvP.maxCP(e, m.bb), fits = PvP.fits(e, L), auto = fits && top <= L.cap && !L.noColumn;
       // Ultra League makes no sense for a species that can't even pass the Great League cap
       if (!PvP.allowed(e, L) || (!fits && L.key === 'ul' && top <= PvP.LEAGUES[0].cap)) return '';
       const on = (m.leagues || []).includes(L.tag);
       const over = m.cp !== '' && m.cp != null && Number(m.cp) > L.cap;
       const r = leagueRank(e, m, L, m.bb), r0 = m.bb ? leagueRank(e, m, L) : null;
       const lines = [];
-      if (!fits) lines.push(`Max CP ${fmt(top)} is low for ${L.name}, so it has no box unless you tick this.`);
-      if (auto) lines.push(`Can never go over ${fmt(L.cap)} CP (max ${fmt(top)}), so it counts for ${L.name} on its own.`);
+      if (L.noColumn) lines.push(`Tick it to put it on your ${L.name} roster.`);
+      else if (!fits) lines.push(`Max CP ${fmt(top)} is low for ${L.name}, so it has no box unless you tick this.`);
+      if (auto) lines.push(`Can never go over ${fmt(L.cap)} CP (max ${fmt(top)}), so its ${L.name} box fills on its own. Tick it to put it on your roster.`);
       else if (over) lines.push(`<span class="ev-miss">CP ${fmt(Number(m.cp))} is over the ${fmt(L.cap)} cap, so it won't count here.</span>`);
-      if (L.noRank && !over) lines.push(`Tick it if you're keeping it for ${L.name} (${fmt(L.cap)} CP).`);
+      if (L.noRank && !over && !L.noColumn) lines.push(`Tick it if you're keeping it for ${L.name} (${fmt(L.cap)} CP).`);
+      if (on && !over) { const rd = PvP.ready(e, m, L);
+        lines.push(rd.ok ? '<span class="ev-ok">Battle-ready.</span>' : rd.ok === false ? `Not battle-ready yet: ${rd.why}.` : `Battle-ready? ${rd.why[0].toUpperCase() + rd.why.slice(1)}.`); }
       if (!L.noRank) lines.push(r ? `IV rank <b>${fmt(r.rank)}</b> of ${fmt(r.of)}${m.bb ? ' as Best Buddy' : ''} (${r.pct}% of the best), best at level ${r.level} / CP ${fmt(r.cp)}.`
         + (r0 ? ` Without the buddy boost: rank ${fmt(r0.rank)} (${r0.pct}%).` : '')
         : ivOk(m) ? 'These IVs can’t get under the cap at any level.' : 'Enter all three IVs to see its rank.');
       return `<div class="lg-row">
-        ${auto ? `<b>${L.name}</b>` : `<label class="chk"><input type="checkbox" name="lg_${L.tag}"${on ? ' checked' : ''}> <b>${L.name}</b></label>`}
+        ${`<label class="chk"><input type="checkbox" name="lg_${L.tag}"${on ? ' checked' : ''}> <b>${L.name}</b></label>`}
         <div class="hint">${lines.join(' ')}</div></div>`;
     }).join('');
   }
   // short card badges: "GL #37" for the leagues it's for (or counts for on its own)
   function leagueBadges(e, m) {
-    return PvP.LEAGUES.filter((L) => PvP.allowed(e, L)).filter((L) => (m.leagues || []).includes(L.tag) || (PvP.fits(e, L) && PvP.maxCP(e, m.bb) <= L.cap))
+    return PvP.LEAGUES.filter((L) => PvP.allowed(e, L)).filter((L) => (m.leagues || []).includes(L.tag) || (!L.noColumn && PvP.fits(e, L) && PvP.maxCP(e, m.bb) <= L.cap))
       .map((L) => { const r = leagueRank(e, m, L, m.bb);
         return m.cp !== '' && m.cp != null && Number(m.cp) > L.cap ? L.short + ' (CP too high)' : L.short + (r && !L.noRank ? ' #' + r.rank : ''); });
   }
@@ -282,6 +286,9 @@ window.MonPage = (function () {
     f.onchange = (ev) => {
       read();
       if (['entry', 'kind'].includes(ev.target.name)) return draw();
+      if (ev.target.name === 'level' || ev.target.name.startsWith('lg_')) {
+        document.getElementById('lgBox').innerHTML = leagueHTML(Catalog.BYID[m.entry] || current, m);
+      }
       if (['cp', 'iv0', 'iv1', 'iv2', 'bb'].includes(ev.target.name)) {
         const e = Catalog.BYID[m.entry] || current;
         const lv = lvList(e, m);

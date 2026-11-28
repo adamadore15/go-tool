@@ -11,6 +11,10 @@ window.MonPage = (function () {
   const MOVES = window.GOMOVES || {};
   const CPM = window.GOCPM || [];
   const MEGA = ['', 'Base', 'High', 'Max', 'Super Max'];
+  // Max moves: Dynamax and Gigantamax Pokémon, plus a few that have them in their regular form
+  // (Crowned Zacian, Crowned Zamazenta, Eternatus; flagged maxMoves in dex-extra.js)
+  const hasMaxMoves = (e, kind) => kind === 'dynamax' || kind === 'gmax' || !!e.maxMoves;
+  const tempLabel = (e) => (e.primal ? 'Primal' : 'Mega');
   const KINDS = { regular: 'Regular', shadow: 'Shadow', purified: 'Purified', dynamax: 'Dynamax', gmax: 'Gigantamax' };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const moveName = (id) => (MOVES[id] && MOVES[id].n) || String(id || '').replace(/_FAST$/, '').toLowerCase().replace(/(^|_)(\w)/g, (_, a, b) => (a ? ' ' : '') + b.toUpperCase());
@@ -109,10 +113,10 @@ window.MonPage = (function () {
     const pct = iv ? Math.round((iv[0] + iv[1] + iv[2]) / 45 * 100) : null;
     const badges = [
       m.shiny && 'Shiny', m.lucky && 'Lucky', m.gender === 'm' && '♂', m.gender === 'f' && '♀',
-      m.mega && `Mega ${MEGA[m.mega]}`,
+      m.mega && `${tempLabel(e)} ${MEGA[m.mega]}`,
     ].filter(Boolean).concat((m.tags || []).map((t) => '#' + t));
     const moves = [m.fast, ...(m.charged || [])].filter(Boolean).map(moveName).join(' · ');
-    const maxm = (kind === 'dynamax' || kind === 'gmax') && m.maxMoves && m.maxMoves.some(Boolean)
+    const maxm = hasMaxMoves(e, kind) && m.maxMoves && m.maxMoves.some(Boolean)
       ? `Max moves: Attack ${m.maxMoves[0] || '—'} · Guard ${m.maxMoves[1] || '—'} · Spirit ${m.maxMoves[2] || '—'}` : '';
     return `<button type="button" class="mon-card" data-uid="${m.uid}">
       ${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}
@@ -183,8 +187,8 @@ window.MonPage = (function () {
           <label>Second charged move<select name="c1">${moveOpts(e.cm || [], e.ecm || [], m.charged[1], 'Not unlocked')}</select></label>
         </div>
         <div class="grid four">
-          ${e.mega ? `<label>Mega level<select name="mega">${MEGA.map((x, i) => opt(i, x || 'None yet', Number(m.mega) === i)).join('')}</select></label>` : ''}
-          ${m.kind === 'dynamax' || m.kind === 'gmax' ? ['Max Attack', 'Max Guard', 'Max Spirit'].map((n, i) => `<label>${n}<select name="mm${i}">${[0, 1, 2, 3].map((x) => opt(x, x ? 'Level ' + x : 'Not unlocked', Number(m.maxMoves[i]) === x)).join('')}</select></label>`).join('') : ''}
+          ${e.mega ? `<label>${tempLabel(e)} level<select name="mega">${MEGA.slice(0, e.sm ? 5 : 4).map((x, i) => opt(i, x || 'None yet', Number(m.mega) === i)).join('')}</select></label>` : ''}
+          ${hasMaxMoves(e, m.kind) ? ['Max Attack', 'Max Guard', 'Max Spirit'].map((n, i) => `<label>${n}<select name="mm${i}">${[0, 1, 2, 3].map((x) => opt(x, x ? 'Level ' + x : 'Not unlocked', Number(m.maxMoves[i]) === x)).join('')}</select></label>`).join('') : ''}
         </div>
         <h3>Notes</h3>
         <div class="grid">

@@ -110,7 +110,7 @@
   }
 
   function cellHTML(e, v) {
-    if (!applies(e, v)) return '';
+    if (!applies(e, v)) return '<span class="cell gap" aria-hidden="true"></span>'; // keeps every kind in its own column
     const st = state(e, v);
     const cls = st.na ? 'na' : st.have ? 'have' : '';
     const badge = st.count ? ` <span class="cnt">${st.count}</span>` : st.have ? '' : '';
@@ -123,7 +123,7 @@
     return `<div class="row-e ${s.done ? 'done' : ''}" data-row="${e.id}">
       <button class="open" data-open="${e.id}" title="See and log your ${e.name}">${iconHTML(e)}<div class="who"><span class="num">#${String(e.num).padStart(4, '0')}</span><b>${e.name}</b>
         ${e.form ? `<span class="form"> · ${e.form}</span>` : ''}${tag}${monsOf(e.id).length ? `<span class="tag logged">${monsOf(e.id).length} logged</span>` : ''}</div></button>
-      <div class="cells">${activeVariants().map((v) => cellHTML(e, v)).join('')}</div></div>`;
+      <div class="cells" style="--cols:${activeVariants().length}">${activeVariants().map((v) => cellHTML(e, v)).join('')}</div></div>`;
   }
 
   function render(keepPage) {

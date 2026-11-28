@@ -47,7 +47,8 @@ textarea { width: 100%; }
 .num { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
 .form { color: var(--muted); }
 .tag { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 0 6px; margin-left: 6px; }
-.cells { display: flex; flex-wrap: wrap; gap: 4px; }
+.cells { display: grid; grid-template-columns: repeat(var(--cols, 5), 96px); gap: 4px; }
+.cell.gap { visibility: hidden; }
 .cell { border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 12px;
   padding: 4px 8px; border-radius: 6px; cursor: pointer; min-width: 64px; }
 .cell.have { background: var(--have); border-color: var(--have); color: var(--have-ink); }
@@ -63,7 +64,7 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .row { display: flex; gap: 8px; flex-wrap: wrap; }
 .ev-item { padding: 6px 0; border-bottom: 1px solid var(--line); }
 .ev-miss { color: #c0392b; } .ev-ok { color: var(--have); }
-@media (max-width: 600px) { .conn { margin-left: 0; } .cell { min-width: 0; } .progress { flex-direction: column; align-items: stretch; gap: 4px; } .pbar { flex: none; } }
+@media (max-width: 600px) { .conn { margin-left: 0; } .cell { min-width: 0; padding: 4px 2px; } .cells { grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); width: 100%; } .progress { flex-direction: column; align-items: stretch; gap: 4px; } .pbar { flex: none; } }
 .ico { width: 48px; height: 48px; flex: none; object-fit: contain; }
 .ico.none { display: grid; place-items: center; font-size: 11px; color: var(--muted); border: 1px dashed var(--line); border-radius: 50%; }
 .row-e { padding: 4px 12px 4px 6px; }
@@ -110,3 +111,4 @@ table.rules td:nth-child(n+2) { text-align: center; }
 #monRules table.rules td:nth-child(n+2) { text-align: left; }
 details.counts { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
 details.counts summary { cursor: pointer; color: var(--accent); }
+.cell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -92,6 +92,10 @@ def main():
         if pl and pl.get('cpMultiplier'):
             cpm = pl['cpMultiplier']
 
+    # species that can reach Mega level 4 ("Super Max"); added to the game a few at a time
+    super_max = {t['data']['megaEvoLevelSettings'].get('pokemonId') for t in gm
+                 if t['templateId'].startswith('MEGA_EVOLUTION_LEVEL_4_') and 'megaEvoLevelSettings' in t['data']}
+
     by_species = {}
     for t in gm:
         p = t['data'].get('pokemonSettings')
@@ -146,6 +150,8 @@ def main():
                 'cls': (r.get('pokemonClass') or '').replace('POKEMON_CLASS_', '').lower() or None,
                 'shadow': 'shadow' in r,
                 'mega': bool(r.get('tempEvoOverrides')),
+                'primal': any(o.get('tempEvoId') == 'TEMP_EVOLUTION_PRIMAL' for o in r.get('tempEvoOverrides', [])),
+                'sm': sid in super_max,
                 'stats': [st.get('baseAttack'), st.get('baseDefense'), st.get('baseStamina')],
                 'g': genders.get(sid, 'mf'),
                 'fe': not any('evolution' in b for b in r.get('evolutionBranch', [])),

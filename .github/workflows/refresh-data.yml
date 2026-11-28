@@ -1,7 +1,7 @@
 name: Refresh Pokémon data
 
-# Every day, download the latest Pokémon GO game data and rebuild dex.js.
-# If the Pokémon list changed, open (or update) a pull request for Lee to merge.
+# Every day, download the latest Pokémon GO game data, rebuild dex.js and fetch any missing icons.
+# If anything changed, open (or update) a pull request for Lee to merge.
 on:
   schedule:
     - cron: '0 13 * * *'   # 7 AM in Honduras
@@ -28,21 +28,36 @@ jobs:
           python3 tools/build_dex.py --gm latest.json --names pokemon_species_names.csv --gm-date "$(date -u +%F)" --out new-dex.js
           if python3 tools/diff_dex.py dex.js new-dex.js "$RUNNER_TEMP/pr-body.md"; then
             mv new-dex.js dex.js
-            echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             rm new-dex.js
-            echo "No changes to the Pokémon list."
-            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "The daily check found new Pokémon icons. Merge this to see them in the Catalog." > "$RUNNER_TEMP/pr-body.md"
           fi
           rm latest.json pokemon_species_names.csv
 
+      - name: Fetch missing icons
+        run: |
+          pip install --quiet pillow
+          python3 tools/fetch_sprites.py --retry
+
+      - name: See if anything changed
+        id: changes
+        run: |
+          if [ -n "$(git status --porcelain -- dex.js sprites)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Nothing new today."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Open a pull request
-        if: steps.build.outputs.changed == 'true'
+        if: steps.changes.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@v7
         with:
           branch: data-refresh
           delete-branch: true
-          add-paths: dex.js
+          add-paths: |
+            dex.js
+            sprites
           commit-message: Refresh Pokémon data
           title: New Pokémon GO data
           body-path: ${{ runner.temp }}/pr-body.md

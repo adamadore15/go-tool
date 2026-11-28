@@ -28,6 +28,22 @@
   const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9♀♂]+/g, ' ').trim();
   DEX.forEach((e) => { e._q = norm(`${e.name} ${e.form} ${e.num} #${String(e.num).padStart(3, '0')}`); });
 
+  // icons: an entry's own icon, else its species' main icon
+  const SPR = window.GOSPRITES || {};
+  const mainIcon = {};
+  DEX.forEach((e) => {
+    if (!SPR[e.id]) return;
+    const cur = mainIcon[e.num];
+    if (!cur || (e.cat === 'base' && cur.cat !== 'base')) mainIcon[e.num] = e;
+  });
+  function iconHTML(e) {
+    const own = SPR[e.id] ? e : null;
+    const src = own || mainIcon[e.num];
+    if (!src) return `<span class="ico none">#${e.num}</span>`;
+    const shiny = Store.get(e.id, 'shiny') === 1 && (SPR[src.id] || '').includes('s');
+    return `<img class="ico" loading="lazy" alt="" src="sprites/${encodeURIComponent(src.id)}${shiny ? '.s' : ''}.webp"${shiny ? ' title="Shiny"' : ''}>`;
+  }
+
   function activeVariants() { const v = Store.settings().variants; return VARIANTS.filter((x) => v[x.key]); }
   function applies(e, v) { return !v.applies || v.applies(e); }
 
@@ -68,7 +84,7 @@
     const s = status(e);
     const tag = e.cls ? `<span class="tag">${e.cls === 'ultra_beast' ? 'Ultra Beast' : e.cls === 'mythic' ? 'Mythical' : 'Legendary'}</span>` : '';
     return `<div class="row-e ${s.done ? 'done' : ''}" data-row="${e.id}">
-      <div class="who"><span class="num">#${String(e.num).padStart(4, '0')}</span><b>${e.name}</b>
+      ${iconHTML(e)}<div class="who"><span class="num">#${String(e.num).padStart(4, '0')}</span><b>${e.name}</b>
         ${e.form ? `<span class="form"> · ${e.form}</span>` : ''}${tag}</div>
       <div class="cells">${activeVariants().map((v) => cellHTML(e, v)).join('')}</div></div>`;
   }

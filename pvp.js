@@ -12,6 +12,8 @@ window.PvP = (function () {
     { key: 'ul', tag: 'ultra', name: 'Ultra League', short: 'UL', cap: 2500, min: 2375 },
     // Little Cup: only Pokémon that haven't evolved and still can (first stage, not fully evolved). No IV rank (Lee).
     { key: 'lc', tag: 'little', name: 'Little Cup', short: 'LC', cap: 500, min: 475, young: true, noRank: true },
+    // Master League: no cap, no Catalog column; ticked ones go on the GBL roster, battle-ready at level 50
+    { key: 'ml', tag: 'master', name: 'Master League', short: 'ML', cap: Infinity, min: 0, noRank: true, noColumn: true },
   ];
   const LEVELS = [];
   for (let l = 1; l <= MAX_LEVEL + 1; l += 0.5) LEVELS.push(l);
@@ -64,5 +66,25 @@ window.PvP = (function () {
     return r ? Object.assign({ of: t.of }, r) : null;
   }
 
-  return { LEAGUES, maxCP, allowed, fits, rank, cp };
+  // Is a logged Pokémon battle-ready for a league? It is once it's at the best level its IVs allow under the cap
+  // (level 50 if it can never reach the cap; level 50 in Master League). A Best Buddy gets +1 while it's your buddy.
+  // -> { ok: true|false|null (can't tell yet), need: its own level it needs, over: CP above the cap, why }
+  function ready(e, m, L) {
+    const lv = m.level === '' || m.level == null ? null : Number(m.level), plus = m.bb ? 1 : 0;
+    if (m.cp !== '' && m.cp != null && Number(m.cp) > L.cap) return { ok: false, over: true, why: 'CP is over the cap' };
+    let target;
+    if (L.cap === Infinity || maxCP(e, m.bb) <= L.cap) target = MAX_LEVEL + plus;
+    else {
+      const iv = m.iv || [];
+      if (iv.length < 3 || iv.some((x) => x === '' || x == null)) return { ok: null, why: 'add its IVs to check' };
+      const r = rank(e, iv.map(Number), L.cap, m.bb);
+      if (!r) return { ok: false, why: 'can\u2019t get under the cap' };
+      target = r.level;
+    }
+    const need = target - plus;
+    if (lv == null) return { ok: null, need, why: 'add its level to check' };
+    return lv >= need ? { ok: true, need } : { ok: false, need, why: `needs level ${need}` };
+  }
+
+  return { LEAGUES, maxCP, allowed, fits, rank, cp, ready };
 })();

@@ -7,7 +7,7 @@ A **personal Pokémon GO companion** for one user (Lee). It tracks what the GO a
    completion), looks (form/costume, gender with dimorphic icon, shiny, lucky), growth (CP, IVs, level, moves,
    second move, Mega level Base/High/Max/Super Max, Max move levels). Shiny/Lucky boxes are optional extras in
    Settings. Logging is done **on the PC** (no phone sync needed).
-2. **GO Battle League log** — per-season rating, teams and notes (next).
+2. **GO Battle League log** — per-season sets, rank, rating chart with milestones, teams, roster (built 2026-11-28).
 3. **Raid Challenge log** — a "solo Dex" of raid bosses with clear times, revisited to beat them (later).
 
 Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG). GO Tool copies its setup on purpose.
@@ -29,6 +29,8 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 | `catalog.js` | the Catalog view; exposes `window.Catalog` (DEX, BYID, VARIANTS, iconSrc, formsOf, changed) |
 | `pokemon.js` | `MonPage`: species page + log form for individual Pokémon; CP/level maths (`cpOf`, `levelsFor`) |
 | `pvp.js` | `PvP`: league caps (`LEAGUES`: Great 1,500 / Ultra 2,500 / Little 500), `maxCP(e)` (15/15/15 at level 50), `rank(e, iv, cap)` = IV rank by stat product at the highest level ≤50 under the cap, of 4,096 spreads (cached per species+cap) |
+| `gbl-data.js` | `GBL_DATA`: rating milestones (Ace 2,000 / Veteran 2,500 / Expert 2,750 / Legend 3,000), formats with rules (`types`, `banTypes`, `ban`, `note` = a rule Lee judges), and hand-kept seasons (`blocks: [[start, end, [format keys]]]`, Lee's calendar days; weeks switch at 1 PM PST = 3 PM Honduras, so a switch day offers both weeks). Add each new season here from its pokemongo.com news page, or Lee pastes it in the tool. |
+| `gbl.js` | `GBL`: the Battle League tab. Season page (tiles, SVG rating chart with milestone lines/markers, rank dates, by-format and by-team tables, sets by day, schedule), Roster page (ticked Pokémon for the format's league, by `PvP.ready`, filtered by the format's type rules), log-a-set dialog, "Add a season" paste parser (`parseSchedule`). Records only, no team advice. |
 | `moves.js` | **generated** `GOMOVES` (`{n, t, f, pve:[power, energy, ms], pvp:[power, energy, turns]}`) + `GOCPM` (CP multiplier per whole level) |
 | `tools/build_dex.py` | rebuilds `dex.js` from the game master |
 | `sprites/` | **generated** GO icons, 96px WebP: `{id}.webp`, `{id}.s.webp` (shiny), `index.js` (`window.GOSPRITES = {id: flags}`, n/s = normal/shiny, f/g = female normal/shiny `{id}.f[.s].webp`; `GOSPRITES_GMAX = {dex: 'ns'}` for `gmax-{dex}.webp`; the G-Max box only shows for those species). Entries without their own icon show their species' main icon. |
@@ -72,8 +74,22 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
   its auto-count uses the level-51 max CP. The level reading also tries the CP as a buddy-boosted one (`levelOptions`).
   Optional "Best Buddy" box in Settings (extra, off by default).
 
+## GO Battle League (2026-11-28)
+- First season: **Daydream Destinations**, Dec 1 2026 to Mar 2 2027 (13 weeks).
+- A set: date, format (only those live that day), wins 0–5 (Lee's choice, not per-battle), rank after it (1–20, then
+  21–24 = Ace/Veteran/Expert/Legend), rating (asked once rank ≥ 20, optional), team of 3 (lead/swap/closer), note.
+- Team slots pick from the **roster**: logged Pokémon ticked for that league (`m.leagues`: great/ultra/master; Master
+  League is a tick with no Catalog column). Battle-ready ones first; still-powering-up ones can still be picked; or any
+  species typed by name (Lee hasn't started logging). A species' own "fills on its own" league box does NOT put it on
+  the roster; only the tick does.
+- **Battle-ready** (`PvP.ready`): GL/UL at the best level its IVs allow under the cap (level 50 if it can't reach the
+  cap); ML at level 50. A Best Buddy counts +1 level.
+- Mega Catch Cup's "caught this season" rule and Love Cup's colour rule are not checked (Lee decides, by choice).
+- Stats: battles, win rate, 5–0 sets and best run of them in a row, best day, peak/current rating, first date per rank
+  and milestone (rank or rating, whichever comes first).
+
 ## Save shape (`data/go-tool.json`)
-`{ version, savedAt, settings: { variants: {normal, shiny, …}, cats: {base, regional, form, costume} }, owned: { <entryId>: { <variant>: 1 | 'na' } }, mons: [ …logged Pokémon, fields documented at the top of pokemon.js ] }`
+`{ version, savedAt, settings: { variants: {normal, shiny, …}, cats: {base, regional, form, costume} }, owned: { <entryId>: { <variant>: 1 | 'na' } }, mons: [ …logged Pokémon, fields documented at the top of pokemon.js ], gbl: { sets: [ …see top of gbl.js ], seasons: [ …pasted seasons, same shape as GBL_DATA.seasons + formats ] } }`
 Save `version: 2` reset the box choices to the functional kinds; older ticks in `owned` are kept.
 Which boxes count (`catalog.js applies`): the kind must exist for the Pokémon → per-species choice
 (`settings.species[dex][kind] = 'on'|'off'`, set on the species page) → Settings (`variants[kind]` on, and if

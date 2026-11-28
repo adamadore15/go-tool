@@ -13,8 +13,9 @@
     { key: 'shiny', label: 'Shiny', extra: true, match: (m) => m.shiny },
     { key: 'lucky', label: 'Lucky', extra: true, match: (m) => m.lucky },
     // PvP leagues: a role a Pokémon plays, not a kind. They have their own progress line.
-    { key: 'gl', label: 'Great League', league: PvP.LEAGUES[0], match: (m, e) => leagueMatch(m, e, PvP.LEAGUES[0]) },
-    { key: 'ul', label: 'Ultra League', league: PvP.LEAGUES[1], applies: (e) => PvP.maxCP(e) > PvP.LEAGUES[0].cap,
+    { key: 'gl', label: 'Great League', league: PvP.LEAGUES[0], applies: (e) => PvP.fits(e, PvP.LEAGUES[0]),
+      match: (m, e) => leagueMatch(m, e, PvP.LEAGUES[0]) },
+    { key: 'ul', label: 'Ultra League', league: PvP.LEAGUES[1], applies: (e) => PvP.fits(e, PvP.LEAGUES[1]),
       match: (m, e) => leagueMatch(m, e, PvP.LEAGUES[1]) },
   ];
   // A logged Pokémon fills a league box when it's tagged for that league and its CP fits the cap.

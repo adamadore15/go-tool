@@ -151,7 +151,7 @@ window.MonPage = (function () {
   function leagueHTML(e, m) {
     return PvP.LEAGUES.map((L) => {
       const top = PvP.maxCP(e), auto = top <= L.cap;
-      if (L.key === 'ul' && PvP.maxCP(e) <= PvP.LEAGUES[0].cap) return '';
+      if (!PvP.fits(e, L)) return '';
       const on = (m.leagues || []).includes(L.tag);
       const over = m.cp !== '' && m.cp != null && Number(m.cp) > L.cap;
       const r = leagueRank(e, m, L);
@@ -167,8 +167,7 @@ window.MonPage = (function () {
   }
   // short card badges: "GL #37" for the leagues it's for (or counts for on its own)
   function leagueBadges(e, m) {
-    return PvP.LEAGUES.filter((L) => (m.leagues || []).includes(L.tag) || PvP.maxCP(e) <= L.cap)
-      .filter((L) => L.key !== 'ul' || PvP.maxCP(e) > PvP.LEAGUES[0].cap)
+    return PvP.LEAGUES.filter((L) => PvP.fits(e, L) && ((m.leagues || []).includes(L.tag) || PvP.maxCP(e) <= L.cap))
       .map((L) => { const r = leagueRank(e, m, L);
         return m.cp !== '' && m.cp != null && Number(m.cp) > L.cap ? L.short + ' (CP too high)' : L.short + (r ? ' #' + r.rank : ''); });
   }
@@ -218,7 +217,7 @@ window.MonPage = (function () {
           <label>Charged move<select name="c0">${moveOpts(e.cm || [], e.ecm || [], m.charged[0], '—')}</select></label>
           <label>Second charged move<select name="c1">${moveOpts(e.cm || [], e.ecm || [], m.charged[1], 'Not unlocked')}</select></label>
         </div>
-        <h3>PvP leagues <span class="hint">(tick the ones you're keeping it for)</span></h3>
+        <h3${PvP.LEAGUES.some((L) => PvP.fits(e, L)) ? '' : ' hidden'}>PvP leagues <span class="hint">(tick the ones you're keeping it for)</span></h3>
         <div class="lg-box" id="lgBox">${leagueHTML(e, m)}</div>
         <div class="grid four">
           ${e.mega ? `<label>${tempLabel(e)} level<select name="mega">${MEGA.slice(0, e.sm ? 5 : 4).map((x, i) => opt(i, x || 'None yet', Number(m.mega) === i)).join('')}</select></label>` : ''}

@@ -4,9 +4,11 @@
 window.PvP = (function () {
   const CPM = window.GOCPM || [];
   const MAX_LEVEL = 50;
+  // min: a species only gets a league column if its max CP reaches this (90% of the cap), so ones that
+  // can't get anywhere near the cap (Shuckle in Great League, Medicham in Ultra League) don't count
   const LEAGUES = [
-    { key: 'gl', tag: 'great', name: 'Great League', short: 'GL', cap: 1500 },
-    { key: 'ul', tag: 'ultra', name: 'Ultra League', short: 'UL', cap: 2500 },
+    { key: 'gl', tag: 'great', name: 'Great League', short: 'GL', cap: 1500, min: 1350 },
+    { key: 'ul', tag: 'ultra', name: 'Ultra League', short: 'UL', cap: 2500, min: 2250 },
   ];
   const LEVELS = [];
   for (let l = 1; l <= MAX_LEVEL; l += 0.5) LEVELS.push(l);
@@ -21,6 +23,8 @@ window.PvP = (function () {
   }
   // highest CP the species can reach (perfect IVs, level 50)
   const maxCP = (e) => cp(e.stats, [15, 15, 15], MAX_LEVEL);
+  // can this species play in the league at all (max CP at least the league's minimum)?
+  const fits = (e, L) => maxCP(e) >= L.min;
 
   function best(stats, iv, cap) {
     let lv = null;
@@ -54,5 +58,5 @@ window.PvP = (function () {
     return r ? Object.assign({ of: t.of }, r) : null;
   }
 
-  return { LEAGUES, maxCP, rank, cp };
+  return { LEAGUES, maxCP, fits, rank, cp };
 })();

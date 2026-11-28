@@ -1,0 +1,58 @@
+// PvP maths: league caps, max CP, and IV rank within a league (the usual "stat product" ranking).
+// For each of the 4,096 IV spreads, take the highest level (up to 50) that stays under the CP cap, then
+// rank spreads by attack x defense x HP at that level. Rank 1 is the best spread for that league.
+window.PvP = (function () {
+  const CPM = window.GOCPM || [];
+  const MAX_LEVEL = 50;
+  const LEAGUES = [
+    { key: 'gl', tag: 'great', name: 'Great League', short: 'GL', cap: 1500 },
+    { key: 'ul', tag: 'ultra', name: 'Ultra League', short: 'UL', cap: 2500 },
+  ];
+  const LEVELS = [];
+  for (let l = 1; l <= MAX_LEVEL; l += 0.5) LEVELS.push(l);
+
+  function cpm(level) {
+    const i = Math.floor(level) - 1;
+    return level % 1 === 0 ? CPM[i] : Math.sqrt((CPM[i] ** 2 + CPM[i + 1] ** 2) / 2);
+  }
+  function cp(stats, iv, level) {
+    const m = cpm(level);
+    return Math.max(10, Math.floor((stats[0] + iv[0]) * Math.sqrt(stats[1] + iv[1]) * Math.sqrt(stats[2] + iv[2]) * m * m / 10));
+  }
+  // highest CP the species can reach (perfect IVs, level 50)
+  const maxCP = (e) => cp(e.stats, [15, 15, 15], MAX_LEVEL);
+
+  function best(stats, iv, cap) {
+    let lv = null;
+    for (const l of LEVELS) { if (cp(stats, iv, l) <= cap) lv = l; else break; }
+    if (lv == null) return null;
+    const m = cpm(lv);
+    const sp = (stats[0] + iv[0]) * m * (stats[1] + iv[1]) * m * Math.floor((stats[2] + iv[2]) * m);
+    return { level: lv, cp: cp(stats, iv, lv), sp };
+  }
+
+  const cache = {};
+  function table(e, cap) {
+    const key = e.stats.join('/') + '@' + cap;
+    if (cache[key]) return cache[key];
+    const rows = [];
+    for (let a = 0; a < 16; a++) for (let d = 0; d < 16; d++) for (let s = 0; s < 16; s++) {
+      const b = best(e.stats, [a, d, s], cap);
+      if (b) rows.push({ iv: a * 256 + d * 16 + s, sp: b.sp, level: b.level, cp: b.cp });
+    }
+    rows.sort((x, y) => y.sp - x.sp);
+    const byIv = {};
+    rows.forEach((r, i) => { byIv[r.iv] = { rank: i + 1, pct: Math.round(r.sp / rows[0].sp * 1000) / 10, level: r.level, cp: r.cp }; });
+    return (cache[key] = { byIv, of: rows.length });
+  }
+
+  // rank of one IV spread: { rank, of, pct (of the best stat product), level, cp } or null
+  function rank(e, iv, cap) {
+    if (!iv || iv.some((x) => x === '' || x == null)) return null;
+    const t = table(e, cap);
+    const r = t.byIv[iv[0] * 256 + iv[1] * 16 + iv[2]];
+    return r ? Object.assign({ of: t.of }, r) : null;
+  }
+
+  return { LEAGUES, maxCP, rank, cp };
+})();

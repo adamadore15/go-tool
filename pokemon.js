@@ -6,6 +6,7 @@
 //   nick, gender: 'm'|'f'|'', shiny, lucky                     <- looks
 //   cp, iv: [atk, def, hp], level, fast, charged: [move, move|''],
 //   mega: 0..4 (none/Base/High/Max/Super Max), maxMoves: [attack, guard, spirit]  <- growth
+//   leagues: ['great'|'ultra'] (PvP teams it is for; a species that can't pass the cap counts on its own),
 //   tags: [..], notes }
 window.MonPage = (function () {
   const MOVES = window.GOMOVES || {};
@@ -114,7 +115,9 @@ window.MonPage = (function () {
     const badges = [
       m.shiny && 'Shiny', m.lucky && 'Lucky', m.gender === 'm' && '♂', m.gender === 'f' && '♀',
       m.mega && `${tempLabel(e)} ${MEGA[m.mega]}`,
-    ].filter(Boolean).concat((m.tags || []).map((t) => '#' + t));
+    ].filter(Boolean);
+    const lg = leagueBadges(e, m);
+    const tags = (m.tags || []).map((t) => '#' + t);
     const moves = [m.fast, ...(m.charged || [])].filter(Boolean).map(moveName).join(' · ');
     const maxm = hasMaxMoves(e, kind) && m.maxMoves && m.maxMoves.some(Boolean)
       ? `Max moves: Attack ${m.maxMoves[0] || '—'} · Guard ${m.maxMoves[1] || '—'} · Spirit ${m.maxMoves[2] || '—'}` : '';
@@ -125,7 +128,7 @@ window.MonPage = (function () {
         <div class="mon-stats">${m.cp ? `<b>CP ${m.cp}</b>` : ''}${m.level ? ` · Lv ${m.level}` : ''}${iv ? ` · ${pct}% (${iv.join('/')})` : ''}</div>
         ${moves ? `<div class="hint">${esc(moves)}</div>` : ''}
         ${maxm ? `<div class="hint">${maxm}</div>` : ''}
-        ${badges.length ? `<div class="badges">${badges.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}</div>` : ''}
+        ${badges.length + lg.length + tags.length ? `<div class="badges">${badges.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}${lg.map((b) => `<span class="tag lg">${esc(b)}</span>`).join('')}${tags.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}</div>` : ''}
         ${m.notes ? `<div class="hint notes">${esc(m.notes)}</div>` : ''}
       </div></button>`;
   }
@@ -141,6 +144,35 @@ window.MonPage = (function () {
     return true;
   }
 
+  // ---- PvP leagues: which ones it's for, CP check, IV rank ----
+  const ivOk = (m) => m.iv && m.iv.every((x) => x !== '' && x != null);
+  const fmt = (n) => n.toLocaleString('en-US');
+  function leagueRank(e, m, L) { return ivOk(m) ? PvP.rank(e, m.iv.map(Number), L.cap) : null; }
+  function leagueHTML(e, m) {
+    return PvP.LEAGUES.map((L) => {
+      const top = PvP.maxCP(e), auto = top <= L.cap;
+      if (L.key === 'ul' && PvP.maxCP(e) <= PvP.LEAGUES[0].cap) return '';
+      const on = (m.leagues || []).includes(L.tag);
+      const over = m.cp !== '' && m.cp != null && Number(m.cp) > L.cap;
+      const r = leagueRank(e, m, L);
+      const lines = [];
+      if (auto) lines.push(`Can never go over ${fmt(L.cap)} CP (max ${fmt(top)}), so it counts for ${L.name} on its own.`);
+      else if (over) lines.push(`<span class="ev-miss">CP ${fmt(Number(m.cp))} is over the ${fmt(L.cap)} cap, so it won't count here.</span>`);
+      lines.push(r ? `IV rank <b>${fmt(r.rank)}</b> of ${fmt(r.of)} (${r.pct}% of the best), best at level ${r.level} / CP ${fmt(r.cp)}.`
+        : ivOk(m) ? 'These IVs can’t get under the cap at any level.' : 'Enter all three IVs to see its rank.');
+      return `<div class="lg-row">
+        ${auto ? `<b>${L.name}</b>` : `<label class="chk"><input type="checkbox" name="lg_${L.tag}"${on ? ' checked' : ''}> <b>${L.name}</b></label>`}
+        <div class="hint">${lines.join(' ')}</div></div>`;
+    }).join('');
+  }
+  // short card badges: "GL #37" for the leagues it's for (or counts for on its own)
+  function leagueBadges(e, m) {
+    return PvP.LEAGUES.filter((L) => (m.leagues || []).includes(L.tag) || PvP.maxCP(e) <= L.cap)
+      .filter((L) => L.key !== 'ul' || PvP.maxCP(e) > PvP.LEAGUES[0].cap)
+      .map((L) => { const r = leagueRank(e, m, L);
+        return m.cp !== '' && m.cp != null && Number(m.cp) > L.cap ? L.short + ' (CP too high)' : L.short + (r ? ' #' + r.rank : ''); });
+  }
+
   // ---- the log form ----
   function opt(v, label, sel) { return `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(label)}</option>`; }
   function moveOpts(list, elite, sel, blank) {
@@ -150,7 +182,7 @@ window.MonPage = (function () {
 
   function edit(m) {
     const isNew = !m;
-    m = m ? JSON.parse(JSON.stringify(m)) : { entry: current.id, kind: 'regular', iv: ['', '', ''], charged: ['', ''], maxMoves: [0, 0, 0], tags: [] };
+    m = m ? JSON.parse(JSON.stringify(m)) : { entry: current.id, kind: 'regular', iv: ['', '', ''], charged: ['', ''], maxMoves: [0, 0, 0], leagues: [], tags: [] };
     m.kind = Catalog.kindOf(m); delete m.align; delete m.max;
     const origEntry = m.entry;
     const f = document.getElementById('editForm');
@@ -186,6 +218,8 @@ window.MonPage = (function () {
           <label>Charged move<select name="c0">${moveOpts(e.cm || [], e.ecm || [], m.charged[0], '—')}</select></label>
           <label>Second charged move<select name="c1">${moveOpts(e.cm || [], e.ecm || [], m.charged[1], 'Not unlocked')}</select></label>
         </div>
+        <h3>PvP leagues <span class="hint">(tick the ones you're keeping it for)</span></h3>
+        <div class="lg-box" id="lgBox">${leagueHTML(e, m)}</div>
         <div class="grid four">
           ${e.mega ? `<label>${tempLabel(e)} level<select name="mega">${MEGA.slice(0, e.sm ? 5 : 4).map((x, i) => opt(i, x || 'None yet', Number(m.mega) === i)).join('')}</select></label>` : ''}
           ${hasMaxMoves(e, m.kind) ? ['Max Attack', 'Max Guard', 'Max Spirit'].map((n, i) => `<label>${n}<select name="mm${i}">${[0, 1, 2, 3].map((x) => opt(x, x ? 'Level ' + x : 'Not unlocked', Number(m.maxMoves[i]) === x)).join('')}</select></label>`).join('') : ''}
@@ -218,6 +252,7 @@ window.MonPage = (function () {
       m.fast = g('fast'); m.charged = [g('c0'), g('c1')];
       m.maxMoves = [0, 1, 2].map((i) => Number(g('mm' + i) || 0));
       m.mega = Number(g('mega') || 0);
+      m.leagues = PvP.LEAGUES.map((L) => L.tag).filter((t) => fd.has('lg_' + t));
       m.tags = g('tags').split(',').map((t) => t.trim()).filter(Boolean);
       m.notes = g('notes');
     };
@@ -235,6 +270,7 @@ window.MonPage = (function () {
         const ok = m.cp !== '' && m.iv.every((x) => x !== '');
         const lv = ok ? levelsFor(e, m.iv, m.cp) : [];
         if (lv.length === 1) { m.level = lv[0]; f.elements.level.value = lv[0]; }
+        document.getElementById('lgBox').innerHTML = leagueHTML(e, m);
         document.getElementById('lvHint').innerHTML = lv.length === 1 ? `Your CP and IVs mean level <b>${lv[0]}</b>.` : lv.length ? `Could be level ${lv.join(' or ')}.` : ok ? 'Those numbers don’t match any level. Double-check the CP and IVs.' : 'Enter CP and all three IVs and the level is worked out for you.';
       }
     };

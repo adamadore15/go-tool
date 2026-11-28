@@ -12,7 +12,18 @@
     { key: 'gmax', label: 'Gigantamax', applies: (e) => !!(window.GOSPRITES_GMAX || {})[e.num], match: (m) => kindOf(m) === 'gmax' },
     { key: 'shiny', label: 'Shiny', extra: true, match: (m) => m.shiny },
     { key: 'lucky', label: 'Lucky', extra: true, match: (m) => m.lucky },
+    // PvP leagues: a role a Pokémon plays, not a kind. They have their own progress line.
+    { key: 'gl', label: 'Great League', league: PvP.LEAGUES[0], match: (m, e) => leagueMatch(m, e, PvP.LEAGUES[0]) },
+    { key: 'ul', label: 'Ultra League', league: PvP.LEAGUES[1], applies: (e) => PvP.maxCP(e) > PvP.LEAGUES[0].cap,
+      match: (m, e) => leagueMatch(m, e, PvP.LEAGUES[1]) },
   ];
+  // A logged Pokémon fills a league box when it's tagged for that league and its CP fits the cap.
+  // If the species can never go over the cap (e.g. Umbreon for Ultra League), any one you've logged counts.
+  function leagueMatch(m, e, L) {
+    if (PvP.maxCP(e) <= L.cap) return true;
+    const cpOk = m.cp === '' || m.cp == null || Number(m.cp) <= L.cap;
+    return (m.leagues || []).includes(L.tag) && cpOk;
+  }
   const CATS = [
     { key: 'base', label: 'Main form of each Pokémon' },
     { key: 'regional', label: 'Regional forms (Alolan, Galarian…)' },
@@ -79,14 +90,15 @@
   function monsOf(id) { return Store.mons().filter((m) => m.entry === id); }
   function state(e, v) {
     const manual = Store.get(e.id, v.key);
-    const count = monsOf(e.id).filter(v.match).length;
+    const count = monsOf(e.id).filter((m) => v.match(m, e)).length;
     return { na: manual === 'na', count, have: manual === 1 || count > 0 };
   }
 
   // a box counts toward completion if the variant applies and isn't marked "doesn't exist"
-  function status(e) {
+  function status(e, leagues) {
     let need = 0, have = 0;
     for (const v of activeVariants()) {
+      if (!!v.league !== !!leagues) continue; // kinds and leagues are counted separately
       if (!applies(e, v)) continue;
       const st = state(e, v);
       if (st.na) continue;
@@ -110,11 +122,11 @@
   }
 
   function cellHTML(e, v) {
-    if (!applies(e, v)) return '<span class="cell gap" aria-hidden="true"></span>'; // keeps every kind in its own column
+    if (!applies(e, v)) return `<span class="cell gap${v.league ? ' lg' : ''}" aria-hidden="true"></span>`; // keeps every kind in its own column
     const st = state(e, v);
     const cls = st.na ? 'na' : st.have ? 'have' : '';
     const badge = st.count ? ` <span class="cnt">${st.count}</span>` : st.have ? '' : '';
-    return `<button class="cell ${cls}" data-id="${e.id}" data-v="${v.key}">${st.have && !st.na ? '✓ ' : ''}${v.label}${badge}</button>`;
+    return `<button class="cell ${cls}${v.league ? ' lg' : ''}" data-id="${e.id}" data-v="${v.key}">${st.have && !st.na ? '✓ ' : ''}${v.label}${badge}</button>`;
   }
 
   function rowHTML(e) {
@@ -136,14 +148,19 @@
 
   function progress() {
     const cats = Store.settings().cats;
-    let need = 0, have = 0, done = 0, total = 0;
+    let need = 0, have = 0, done = 0, total = 0, lneed = 0, lhave = 0;
     for (const e of DEX) {
       if (!cats[e.cat]) continue;
       const s = status(e); need += s.need; have += s.have; total++; if (s.done) done++;
+      const l = status(e, true); lneed += l.need; lhave += l.have;
     }
     const pct = need ? Math.round((have / need) * 1000) / 10 : 0;
     $('pfill').style.width = pct + '%';
     $('ptext').textContent = `${have.toLocaleString()} of ${need.toLocaleString()} boxes (${pct}%) · ${done.toLocaleString()} of ${total.toLocaleString()} entries complete`;
+    const lpct = lneed ? Math.round((lhave / lneed) * 1000) / 10 : 0;
+    $('lprogress').hidden = !lneed;
+    $('lfill').style.width = lpct + '%';
+    $('ltext').textContent = `Leagues: ${lhave.toLocaleString()} of ${lneed.toLocaleString()} (${lpct}%)`;
   }
 
   function refreshRow(id) {
@@ -201,7 +218,7 @@
     const s = Store.settings();
     const fo = s.finalOnly || {};
     $('variantOpts').innerHTML = `<table class="rules"><tr><th></th><th>Counts</th><th>Fully evolved only</th></tr>` +
-      VARIANTS.map((v) => `<tr><td>${v.label}${v.extra ? ' <span class="hint">(looks only)</span>' : ''}</td>
+      VARIANTS.map((v) => `<tr><td>${v.label}${v.extra ? ' <span class="hint">(looks only)</span>' : ''}${v.league ? ` <span class="hint">(PvP, ${v.league.cap.toLocaleString()} CP)</span>` : ''}</td>
         <td><input type="checkbox" data-sv="${v.key}" ${s.variants[v.key] ? 'checked' : ''} aria-label="${v.label} counts"></td>
         <td><input type="checkbox" data-sf="${v.key}" ${fo[v.key] ? 'checked' : ''} ${s.variants[v.key] ? '' : 'disabled'} aria-label="${v.label} fully evolved only"></td></tr>`).join('') +
       `</table><p class="hint">You can also change this for a single Pokémon from its own page.</p>`;

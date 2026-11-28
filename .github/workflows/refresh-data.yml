@@ -1,0 +1,49 @@
+name: Refresh Pokémon data
+
+# Every day, download the latest Pokémon GO game data and rebuild dex.js.
+# If the Pokémon list changed, open (or update) a pull request for Lee to merge.
+on:
+  schedule:
+    - cron: '0 13 * * *'   # 7 AM in Honduras
+  workflow_dispatch:        # "Run workflow" button on the Actions tab
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the game data and names
+        run: |
+          curl -fsSL -o latest.json https://raw.githubusercontent.com/alexelgt/game_masters/master/GAME_MASTER.json
+          curl -fsSL -o pokemon_species_names.csv https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/pokemon_species_names.csv
+
+      - name: Rebuild the Pokémon list
+        id: build
+        run: |
+          python3 tools/build_dex.py --gm latest.json --names pokemon_species_names.csv --gm-date "$(date -u +%F)" --out new-dex.js
+          if python3 tools/diff_dex.py dex.js new-dex.js "$RUNNER_TEMP/pr-body.md"; then
+            mv new-dex.js dex.js
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            rm new-dex.js
+            echo "No changes to the Pokémon list."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+          rm latest.json pokemon_species_names.csv
+
+      - name: Open a pull request
+        if: steps.build.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: data-refresh
+          delete-branch: true
+          add-paths: dex.js
+          commit-message: Refresh Pokémon data
+          title: New Pokémon GO data
+          body-path: ${{ runner.temp }}/pr-body.md
+          assignees: adamadore15

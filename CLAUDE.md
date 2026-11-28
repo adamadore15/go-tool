@@ -24,12 +24,17 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 | `store.js` | `Store`: the save, localStorage + folder file |
 | `catalog.js` | the Catalog view |
 | `tools/build_dex.py` | rebuilds `dex.js` from the game master |
+| `tools/diff_dex.py` | summarises what changed between two `dex.js` files (for the refresh PR) |
+| `.github/workflows/refresh-data.yml` | **daily** at 13:00 UTC: re-downloads the data, rebuilds `dex.js`, and opens/updates a `data-refresh` PR only if the Pokémon list changed. Also runnable from the Actions tab. Needs the repo setting "Allow GitHub Actions to create and approve pull requests". After Lee merges it, copy `dex.js` to OneDrive. |
 
 ## Pokémon data
-- Source: PokeMiners game master (`raw.githubusercontent.com/PokeMiners/game_masters/master/latest/latest.json`,
-  its date is `latest/timestamp.txt`, ms since epoch) + English names from PokeAPI's `pokemon_species_names.csv`.
-- **It lags the game.** As of 2026-11-28 the newest copy is dated 2026-08-28 (e.g. Kingambit has no Kowtow Cleave).
-  Put anything missing in `dex-extra.js` rather than waiting.
+- Source: **alexelgt game master** (`raw.githubusercontent.com/alexelgt/game_masters/master/GAME_MASTER.json`), the
+  same raw format as PokeMiners. Chosen 2026-11-28 because PokeMiners' `latest/latest.json` had stalled at
+  2026-08-28 (no Kowtow Cleave, no Halloween 2026 costumes) while alexelgt had both. Names: PokeAPI `pokemon_species_names.csv`.
+  `--gm-date` records the date the file was fetched (alexelgt publishes no timestamp file).
+- **PvPoke** (`raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/gamemaster.json`, has a `timestamp`) is the
+  planned complement for the GBL log: cups/formats, a `released` flag, shadow list, readable move names.
+- Any source can lag; put anything missing in `dex-extra.js` rather than waiting.
 - Entries come from `pokemonSettings` rows (so unreleased species like Basculegion are left out). `cat` is
   `base` / `regional` / `form` / `costume`; costume = `isCostume` flag or a year in the form name. `_S`,
   `_SHADOW`, `_PURIFIED` form rows are dropped. `shadow` = species has a shadow form (drives Shadow/Purified boxes).

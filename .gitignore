@@ -1,0 +1,5 @@
+data/
+*.pyc
+__pycache__/
+latest.json
+pokemon_species_names.csv

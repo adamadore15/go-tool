@@ -4,11 +4,12 @@
 window.PvP = (function () {
   const CPM = window.GOCPM || [];
   const MAX_LEVEL = 50;
-  // min: a species only gets a league column if its max CP reaches this (90% of the cap), so ones that
-  // can't get anywhere near the cap (Shuckle in Great League, Medicham in Ultra League) don't count
+  // min: a species only gets a league column if its max CP reaches this (95% of the cap), so ones that
+  // can't get near the cap (Shuckle in Great League, Medicham in Ultra League) don't get a box by default.
+  // Lee can still tick a logged one for the league by hand, and then its box shows and counts.
   const LEAGUES = [
-    { key: 'gl', tag: 'great', name: 'Great League', short: 'GL', cap: 1500, min: 1350 },
-    { key: 'ul', tag: 'ultra', name: 'Ultra League', short: 'UL', cap: 2500, min: 2250 },
+    { key: 'gl', tag: 'great', name: 'Great League', short: 'GL', cap: 1500, min: 1425 },
+    { key: 'ul', tag: 'ultra', name: 'Ultra League', short: 'UL', cap: 2500, min: 2375 },
   ];
   const LEVELS = [];
   for (let l = 1; l <= MAX_LEVEL; l += 0.5) LEVELS.push(l);

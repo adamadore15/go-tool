@@ -13,17 +13,21 @@
     { key: 'shiny', label: 'Shiny', extra: true, match: (m) => m.shiny },
     { key: 'lucky', label: 'Lucky', extra: true, match: (m) => m.lucky },
     // PvP leagues: a role a Pokémon plays, not a kind. They have their own progress line.
-    { key: 'gl', label: 'Great League', league: PvP.LEAGUES[0], applies: (e) => PvP.fits(e, PvP.LEAGUES[0]),
+    { key: 'gl', label: 'Great League', league: PvP.LEAGUES[0], applies: (e) => leagueShown(e, PvP.LEAGUES[0]),
       match: (m, e) => leagueMatch(m, e, PvP.LEAGUES[0]) },
-    { key: 'ul', label: 'Ultra League', league: PvP.LEAGUES[1], applies: (e) => PvP.fits(e, PvP.LEAGUES[1]),
+    { key: 'ul', label: 'Ultra League', league: PvP.LEAGUES[1], applies: (e) => leagueShown(e, PvP.LEAGUES[1]),
       match: (m, e) => leagueMatch(m, e, PvP.LEAGUES[1]) },
   ];
   // A logged Pokémon fills a league box when it's tagged for that league and its CP fits the cap.
   // If the species can never go over the cap (e.g. Umbreon for Ultra League), any one you've logged counts.
+  // A species below the league's minimum max CP only gets the box once one of its logged Pokémon is ticked for it.
   function leagueMatch(m, e, L) {
-    if (PvP.maxCP(e) <= L.cap) return true;
+    if (PvP.fits(e, L) && PvP.maxCP(e) <= L.cap) return true;
     const cpOk = m.cp === '' || m.cp == null || Number(m.cp) <= L.cap;
     return (m.leagues || []).includes(L.tag) && cpOk;
+  }
+  function leagueShown(e, L) {
+    return PvP.fits(e, L) || monsOf(e.id).some((m) => (m.leagues || []).includes(L.tag));
   }
   const CATS = [
     { key: 'base', label: 'Main form of each Pokémon' },

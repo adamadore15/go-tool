@@ -56,9 +56,11 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 
 ## PvP leagues (2026-11-28)
 - Great League and Ultra League are extra Catalog columns (purple, `lg` cells) with their **own progress bar**; they are
-  not kinds. Variants `gl`/`ul` in `catalog.js`; `finalOnly` defaults on for both. A league column only exists when the
-  species' max CP reaches the league's `min` (90% of the cap: GL 1,350, UL 2,250; `PvP.fits`), so Shuckle has no GL box
-  and Medicham/Azumarill have no UL box.
+  not kinds. Variants `gl`/`ul` in `catalog.js`; `finalOnly` defaults on for both. A league column shows when the
+  species' max CP reaches the league's `min` (95% of the cap: GL 1,425, UL 2,375; `PvP.fits`), so Shuckle has no GL box
+  and Medicham/Azumarill/Altaria have no UL box. Below the minimum, the box still shows (and counts) once a logged
+  Pokémon of that entry is ticked for the league (Lee's call: hide irrelevant boxes, keep the option). Below the
+  minimum there is no "counts on its own"; only ticked ones count.
 - A league box fills from a logged Pokémon if the species can never pass that cap (max CP ≤ cap, e.g. Umbreon for UL),
   or if the Pokémon is ticked for that league (`m.leagues` includes `'great'`/`'ultra'`) and its CP isn't over the cap.
   So one Pokémon can fill its kind box and league boxes at once.

@@ -150,12 +150,14 @@ window.MonPage = (function () {
   function leagueRank(e, m, L) { return ivOk(m) ? PvP.rank(e, m.iv.map(Number), L.cap) : null; }
   function leagueHTML(e, m) {
     return PvP.LEAGUES.map((L) => {
-      const top = PvP.maxCP(e), auto = top <= L.cap;
-      if (!PvP.fits(e, L)) return '';
+      const top = PvP.maxCP(e), fits = PvP.fits(e, L), auto = fits && top <= L.cap;
+      // Ultra League makes no sense for a species that can't even pass the Great League cap
+      if (!fits && top <= PvP.LEAGUES[0].cap && L !== PvP.LEAGUES[0]) return '';
       const on = (m.leagues || []).includes(L.tag);
       const over = m.cp !== '' && m.cp != null && Number(m.cp) > L.cap;
       const r = leagueRank(e, m, L);
       const lines = [];
+      if (!fits) lines.push(`Max CP ${fmt(top)} is low for ${L.name}, so it has no box unless you tick this.`);
       if (auto) lines.push(`Can never go over ${fmt(L.cap)} CP (max ${fmt(top)}), so it counts for ${L.name} on its own.`);
       else if (over) lines.push(`<span class="ev-miss">CP ${fmt(Number(m.cp))} is over the ${fmt(L.cap)} cap, so it won't count here.</span>`);
       lines.push(r ? `IV rank <b>${fmt(r.rank)}</b> of ${fmt(r.of)} (${r.pct}% of the best), best at level ${r.level} / CP ${fmt(r.cp)}.`
@@ -167,7 +169,7 @@ window.MonPage = (function () {
   }
   // short card badges: "GL #37" for the leagues it's for (or counts for on its own)
   function leagueBadges(e, m) {
-    return PvP.LEAGUES.filter((L) => PvP.fits(e, L) && ((m.leagues || []).includes(L.tag) || PvP.maxCP(e) <= L.cap))
+    return PvP.LEAGUES.filter((L) => (m.leagues || []).includes(L.tag) || (PvP.fits(e, L) && PvP.maxCP(e) <= L.cap))
       .map((L) => { const r = leagueRank(e, m, L);
         return m.cp !== '' && m.cp != null && Number(m.cp) > L.cap ? L.short + ' (CP too high)' : L.short + (r ? ' #' + r.rank : ''); });
   }
@@ -217,7 +219,7 @@ window.MonPage = (function () {
           <label>Charged move<select name="c0">${moveOpts(e.cm || [], e.ecm || [], m.charged[0], '—')}</select></label>
           <label>Second charged move<select name="c1">${moveOpts(e.cm || [], e.ecm || [], m.charged[1], 'Not unlocked')}</select></label>
         </div>
-        <h3${PvP.LEAGUES.some((L) => PvP.fits(e, L)) ? '' : ' hidden'}>PvP leagues <span class="hint">(tick the ones you're keeping it for)</span></h3>
+        <h3>PvP leagues <span class="hint">(tick the ones you're keeping it for)</span></h3>
         <div class="lg-box" id="lgBox">${leagueHTML(e, m)}</div>
         <div class="grid four">
           ${e.mega ? `<label>${tempLabel(e)} level<select name="mega">${MEGA.slice(0, e.sm ? 5 : 4).map((x, i) => opt(i, x || 'None yet', Number(m.mega) === i)).join('')}</select></label>` : ''}

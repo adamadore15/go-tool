@@ -95,3 +95,11 @@ dialog.wide { width: min(760px, calc(100vw - 16px)); max-height: calc(100vh - 32
 .btn.danger { background: transparent; border-color: #c0392b; color: #c0392b; margin-left: auto; }
 @media (max-width: 600px) { .grid.four { grid-template-columns: 1fr 1fr; } .mon-list { grid-template-columns: 1fr; } }
 .grid label.chk input { width: auto; }
+.kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.kind-pick { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; display: flex; gap: 6px; align-items: center; }
+.kind-pick:has(input:checked) { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.kind { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 4px; background: var(--line); color: var(--ink); }
+.k-shadow { background: #5b3b8c; color: #fff; } .k-purified { background: #e9e1c4; color: #5a4a12; }
+.k-dynamax { background: #c2185b; color: #fff; } .k-gmax { background: #7b1fa2; color: #fff; }
+.lvhint { grid-column: span 3; align-self: end; }
+@media (max-width: 600px) { .lvhint { grid-column: 1 / -1; } }

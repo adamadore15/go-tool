@@ -1,15 +1,17 @@
 // Catalog view: one row per species/form, one box per variant Lee cares about.
 (function () {
   // match(m): does a logged Pokémon count toward this box?
+  // Completion is by functional kind (Lee, 2026-11-28): Regular, Shadow, Purified, Dynamax, Gigantamax.
+  // Shiny and Lucky are cosmetic; they can be shown as extra boxes from Settings.
+  const kindOf = (m) => m.kind || m.max || m.align || 'regular';
   const VARIANTS = [
-    { key: 'normal', label: 'Normal', match: (m) => !m.shiny && !m.align },
-    { key: 'shiny', label: 'Shiny', match: (m) => m.shiny },
-    { key: 'shadow', label: 'Shadow', applies: (e) => e.shadow, match: (m) => m.align === 'shadow' },
-    { key: 'purified', label: 'Purified', applies: (e) => e.shadow, match: (m) => m.align === 'purified' },
-    { key: 'lucky', label: 'Lucky', match: (m) => m.lucky },
-    { key: 'mega', label: 'Mega', applies: (e) => e.mega, match: (m) => m.mega > 0 },
-    { key: 'dynamax', label: 'Dynamax', match: (m) => m.max === 'dynamax' },
-    { key: 'gmax', label: 'G-Max', applies: (e) => !!(window.GOSPRITES_GMAX || {})[e.num], match: (m) => m.max === 'gmax' },
+    { key: 'normal', label: 'Regular', match: (m) => kindOf(m) === 'regular' },
+    { key: 'shadow', label: 'Shadow', applies: (e) => e.shadow, match: (m) => kindOf(m) === 'shadow' },
+    { key: 'purified', label: 'Purified', applies: (e) => e.shadow, match: (m) => kindOf(m) === 'purified' },
+    { key: 'dynamax', label: 'Dynamax', match: (m) => kindOf(m) === 'dynamax' },
+    { key: 'gmax', label: 'Gigantamax', applies: (e) => !!(window.GOSPRITES_GMAX || {})[e.num], match: (m) => kindOf(m) === 'gmax' },
+    { key: 'shiny', label: 'Shiny', extra: true, match: (m) => m.shiny },
+    { key: 'lucky', label: 'Lucky', extra: true, match: (m) => m.lucky },
   ];
   const CATS = [
     { key: 'base', label: 'Main form of each Pokémon' },
@@ -44,7 +46,7 @@
     const own = SPR[e.id] ? e : null;
     const src = own || mainIcon[e.num];
     if (!src) return `<span class="ico none">#${e.num}</span>`;
-    const shiny = state(e, VARIANTS[1]).have && (SPR[src.id] || '').includes('s');
+    const shiny = (Store.get(e.id, 'shiny') === 1 || monsOf(e.id).some((m) => m.shiny)) && (SPR[src.id] || '').includes('s');
     return `<img class="ico" loading="lazy" alt="" src="sprites/${encodeURIComponent(src.id)}${shiny ? '.s' : ''}.webp"${shiny ? ' title="Shiny"' : ''}>`;
   }
 
@@ -142,7 +144,7 @@
 
   // ---- Event check ----
   const PREFIX = { alolan: 'Alolan', galarian: 'Galarian', hisuian: 'Hisuian', paldean: 'Paldean' };
-  const VWORDS = { shiny: 'shiny', shadow: 'shadow', purified: 'purified', lucky: 'lucky', mega: 'mega', dynamax: 'dynamax' };
+  const VWORDS = { shiny: 'shiny', shadow: 'shadow', purified: 'purified', lucky: 'lucky', dynamax: 'dynamax', gigantamax: 'gmax', gmax: 'gmax' };
   function eventCheck(text) {
     const items = text.split(/[\n,;]+/).map((s) => s.trim()).filter(Boolean);
     const out = [];
@@ -175,7 +177,7 @@
   // ---- Settings ----
   function settingsUI() {
     const s = Store.settings();
-    $('variantOpts').innerHTML = VARIANTS.map((v) => `<label><input type="checkbox" data-sv="${v.key}" ${s.variants[v.key] ? 'checked' : ''}> ${v.label}</label>`).join('');
+    $('variantOpts').innerHTML = VARIANTS.map((v) => `<label><input type="checkbox" data-sv="${v.key}" ${s.variants[v.key] ? 'checked' : ''}> ${v.label}${v.extra ? ' <span class="hint">(looks only)</span>' : ''}</label>`).join('');
     $('catOpts').innerHTML = CATS.map((c) => `<label><input type="checkbox" data-sc="${c.key}" ${s.cats[c.key] ? 'checked' : ''}> ${c.label}</label>`).join('');
     const m = window.GODEX_META || {};
     $('dexInfo').textContent = `Pokémon list: ${m.count} entries from the ${m.source}` + (m.gameData ? `, game data dated ${m.gameData}` : '') + `. Built ${m.built}.`;
@@ -189,15 +191,17 @@
 
   // shared with pokemon.js
   const GMAX = window.GOSPRITES_GMAX || {};
-  function iconSrc(e, shiny, gmax) {
+  function iconSrc(e, shiny, gmax, female) {
     const g = gmax && GMAX[e.num];
     if (g) return `sprites/gmax-${e.num}${shiny && g.includes('s') ? '.s' : ''}.webp`;
     const src = SPR[e.id] ? e : mainIcon[e.num];
     if (!src) return null;
-    return `sprites/${encodeURIComponent(src.id)}${shiny && (SPR[src.id] || '').includes('s') ? '.s' : ''}.webp`;
+    const fl = SPR[src.id] || '';
+    const fem = female && fl.includes(shiny ? 'g' : 'f');
+    return `sprites/${encodeURIComponent(src.id)}${fem ? '.f' : ''}${shiny && fl.includes('s') ? '.s' : ''}.webp`;
   }
   window.Catalog = {
-    DEX, BYID, VARIANTS, iconSrc,
+    DEX, BYID, VARIANTS, iconSrc, kindOf,
     formsOf: (num) => DEX.filter((e) => e.num === num),
     changed: (ids) => { ids.forEach(refreshRow); progress(); },
   };

@@ -1,14 +1,17 @@
 // Species page + log form: every individual Pokémon Lee has logged, grouped by species.
 //
 // A logged Pokémon (Store.mons()) looks like:
-// { uid, added, entry: dex id (form/costume), nick, gender: 'm'|'f'|'', shiny, lucky,
-//   align: ''|'shadow'|'purified', cp, iv: [atk, def, hp], level,
-//   fast, charged: [move, move|''], max: ''|'dynamax'|'gmax', maxMoves: [attack, guard, spirit],
-//   mega: 0..3 (none/Base/High/Max), tags: [..], notes }
+// { uid, added, entry: dex id (form/costume),
+//   kind: 'regular'|'shadow'|'purified'|'dynamax'|'gmax'      <- what counts for completion
+//   nick, gender: 'm'|'f'|'', shiny, lucky                     <- looks
+//   cp, iv: [atk, def, hp], level, fast, charged: [move, move|''],
+//   mega: 0..4 (none/Base/High/Max/Super Max), maxMoves: [attack, guard, spirit]  <- growth
+//   tags: [..], notes }
 window.MonPage = (function () {
   const MOVES = window.GOMOVES || {};
   const CPM = window.GOCPM || [];
-  const MEGA = ['', 'Base', 'High', 'Max'];
+  const MEGA = ['', 'Base', 'High', 'Max', 'Super Max'];
+  const KINDS = { regular: 'Regular', shadow: 'Shadow', purified: 'Purified', dynamax: 'Dynamax', gmax: 'Gigantamax' };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const moveName = (id) => (MOVES[id] && MOVES[id].n) || String(id || '').replace(/_FAST$/, '').toLowerCase().replace(/(^|_)(\w)/g, (_, a, b) => (a ? ' ' : '') + b.toUpperCase());
   let current = null; // species entry the page is showing
@@ -73,27 +76,38 @@ window.MonPage = (function () {
 
   function cardHTML(m) {
     const e = Catalog.BYID[m.entry] || current;
-    const icon = Catalog.iconSrc(e, m.shiny, m.max === 'gmax');
+    const kind = Catalog.kindOf(m);
+    const icon = Catalog.iconSrc(e, m.shiny, kind === 'gmax', m.gender === 'f');
     const iv = m.iv && m.iv.every((x) => x !== '' && x != null) ? m.iv : null;
     const pct = iv ? Math.round((iv[0] + iv[1] + iv[2]) / 45 * 100) : null;
     const badges = [
-      m.shiny && 'Shiny', m.align === 'shadow' && 'Shadow', m.align === 'purified' && 'Purified', m.lucky && 'Lucky',
-      m.max === 'dynamax' && 'Dynamax', m.max === 'gmax' && 'G-Max', m.mega && `Mega ${MEGA[m.mega]}`,
-      m.gender === 'm' && '♂', m.gender === 'f' && '♀',
+      m.shiny && 'Shiny', m.lucky && 'Lucky', m.gender === 'm' && '♂', m.gender === 'f' && '♀',
+      m.mega && `Mega ${MEGA[m.mega]}`,
     ].filter(Boolean).concat((m.tags || []).map((t) => '#' + t));
     const moves = [m.fast, ...(m.charged || [])].filter(Boolean).map(moveName).join(' · ');
-    const maxm = m.max && m.maxMoves && m.maxMoves.some(Boolean)
+    const maxm = (kind === 'dynamax' || kind === 'gmax') && m.maxMoves && m.maxMoves.some(Boolean)
       ? `Max moves: Attack ${m.maxMoves[0] || '—'} · Guard ${m.maxMoves[1] || '—'} · Spirit ${m.maxMoves[2] || '—'}` : '';
     return `<button type="button" class="mon-card" data-uid="${m.uid}">
       ${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}
       <div class="mon-body">
-        <div><b>${esc(m.nick || e.name)}</b>${e.form ? ` <span class="form">${esc(e.form)}</span>` : ''}</div>
+        <div><span class="kind k-${kind}">${KINDS[kind]}</span> <b>${esc(m.nick || e.name)}</b>${e.form ? ` <span class="form">${esc(e.form)}</span>` : ''}</div>
         <div class="mon-stats">${m.cp ? `<b>CP ${m.cp}</b>` : ''}${m.level ? ` · Lv ${m.level}` : ''}${iv ? ` · ${pct}% (${iv.join('/')})` : ''}</div>
         ${moves ? `<div class="hint">${esc(moves)}</div>` : ''}
         ${maxm ? `<div class="hint">${maxm}</div>` : ''}
         ${badges.length ? `<div class="badges">${badges.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}</div>` : ''}
         ${m.notes ? `<div class="hint notes">${esc(m.notes)}</div>` : ''}
       </div></button>`;
+  }
+
+  function lvText(m, lv) {
+    const ok = m.cp !== '' && m.cp != null && m.iv.every((x) => x !== '' && x != null);
+    return lv.length === 1 ? `Your CP and IVs mean level <b>${lv[0]}</b>.` : lv.length ? `Could be level ${lv.join(' or ')}.`
+      : ok ? 'Those numbers don\u2019t match any level. Double-check the CP and IVs.' : 'Enter CP and all three IVs and the level is worked out for you.';
+  }
+  function kindOk(e, k) {
+    if (k === 'shadow' || k === 'purified') return e.shadow;
+    if (k === 'gmax') return !!(window.GOSPRITES_GMAX || {})[e.num];
+    return true;
   }
 
   // ---- the log form ----
@@ -105,43 +119,45 @@ window.MonPage = (function () {
 
   function edit(m) {
     const isNew = !m;
-    m = m ? JSON.parse(JSON.stringify(m)) : { entry: current.id, iv: ['', '', ''], charged: ['', ''], maxMoves: [0, 0, 0], tags: [] };
+    m = m ? JSON.parse(JSON.stringify(m)) : { entry: current.id, kind: 'regular', iv: ['', '', ''], charged: ['', ''], maxMoves: [0, 0, 0], tags: [] };
+    m.kind = Catalog.kindOf(m); delete m.align; delete m.max;
     const origEntry = m.entry;
     const f = document.getElementById('editForm');
     const forms = Catalog.formsOf(current.num);
     const draw = () => {
       const e = Catalog.BYID[m.entry] || current;
+      if (!kindOk(e, m.kind)) m.kind = 'regular';
       const lv = m.cp && m.iv.every((x) => x !== '' && x != null) ? levelsFor(e, m.iv.map(Number), Number(m.cp)) : [];
       f.innerHTML = `
         <h2>${isNew ? 'Log' : 'Edit'} ${esc(current.name)}</h2>
+        <h3>Kind <span class="hint">(this is what counts toward completion)</span></h3>
+        <div class="kinds">${Object.entries(KINDS).filter(([k]) => kindOk(e, k)).map(([k, label]) =>
+          `<label class="kind-pick"><input type="radio" name="kind" value="${k}"${m.kind === k ? ' checked' : ''}> ${label}</label>`).join('')}</div>
+        <h3>Looks</h3>
         <div class="grid">
           ${forms.length > 1 ? `<label class="full">Form / costume<select name="entry">${forms.map((x) => opt(x.id, x.form || 'Regular', x.id === m.entry)).join('')}</select></label>` : ''}
-          <label class="full">Nickname <input name="nick" value="${esc(m.nick)}" placeholder="optional"></label>
           ${e.g === 'mf' ? `<label>Gender<select name="gender">${opt('', '—', !m.gender)}${opt('m', '♂ Male', m.gender === 'm')}${opt('f', '♀ Female', m.gender === 'f')}</select></label>` : ''}
-          ${e.shadow ? `<label>Shadow?<select name="align">${opt('', 'Normal', !m.align)}${opt('shadow', 'Shadow', m.align === 'shadow')}${opt('purified', 'Purified', m.align === 'purified')}</select></label>` : ''}
+          <label>Nickname <input name="nick" value="${esc(m.nick)}" placeholder="optional"></label>
           <label class="chk"><input type="checkbox" name="shiny"${m.shiny ? ' checked' : ''}> Shiny</label>
           <label class="chk"><input type="checkbox" name="lucky"${m.lucky ? ' checked' : ''}> Lucky</label>
         </div>
-        <h3>Stats</h3>
+        <h3>Growth</h3>
         <div class="grid four">
           <label>CP <input name="cp" type="number" min="10" inputmode="numeric" value="${esc(m.cp)}"></label>
           <label>Attack IV <input name="iv0" type="number" min="0" max="15" inputmode="numeric" value="${esc(m.iv[0])}"></label>
           <label>Defense IV <input name="iv1" type="number" min="0" max="15" inputmode="numeric" value="${esc(m.iv[1])}"></label>
           <label>HP IV <input name="iv2" type="number" min="0" max="15" inputmode="numeric" value="${esc(m.iv[2])}"></label>
           <label>Level <input name="level" type="number" min="1" max="51" step="0.5" inputmode="decimal" value="${esc(m.level)}"></label>
-          <div class="hint full" id="lvHint">${lv.length === 1 ? `Your CP and IVs mean level <b>${lv[0]}</b>.` : lv.length ? `Could be level ${lv.join(' or ')}.` : m.cp && m.iv.every((x) => x !== '') ? 'Those numbers don’t match any level. Double-check the CP and IVs.' : 'Enter CP and all three IVs and the level is worked out for you.'}</div>
+          <div class="hint lvhint" id="lvHint">${lvText(m, lv)}</div>
         </div>
-        <h3>Moves</h3>
         <div class="grid">
           <label class="full">Fast move<select name="fast">${moveOpts(e.fm || [], e.efm || [], m.fast, '—')}</select></label>
-          <label class="full">Charged move<select name="c0">${moveOpts(e.cm || [], e.ecm || [], m.charged[0], '—')}</select></label>
-          <label class="full">Second charged move<select name="c1">${moveOpts(e.cm || [], e.ecm || [], m.charged[1], 'Not unlocked')}</select></label>
+          <label>Charged move<select name="c0">${moveOpts(e.cm || [], e.ecm || [], m.charged[0], '—')}</select></label>
+          <label>Second charged move<select name="c1">${moveOpts(e.cm || [], e.ecm || [], m.charged[1], 'Not unlocked')}</select></label>
         </div>
-        <h3>Max and Mega</h3>
         <div class="grid four">
-          <label>Max<select name="max">${opt('', 'No', !m.max)}${opt('dynamax', 'Dynamax', m.max === 'dynamax')}${opt('gmax', 'Gigantamax', m.max === 'gmax')}</select></label>
-          ${m.max ? ['Max Attack', 'Max Guard', 'Max Spirit'].map((n, i) => `<label>${n}<select name="mm${i}">${[0, 1, 2, 3].map((x) => opt(x, x ? 'Level ' + x : 'Not unlocked', Number(m.maxMoves[i]) === x)).join('')}</select></label>`).join('') : ''}
           ${e.mega ? `<label>Mega level<select name="mega">${MEGA.map((x, i) => opt(i, x || 'None yet', Number(m.mega) === i)).join('')}</select></label>` : ''}
+          ${m.kind === 'dynamax' || m.kind === 'gmax' ? ['Max Attack', 'Max Guard', 'Max Spirit'].map((n, i) => `<label>${n}<select name="mm${i}">${[0, 1, 2, 3].map((x) => opt(x, x ? 'Level ' + x : 'Not unlocked', Number(m.maxMoves[i]) === x)).join('')}</select></label>`).join('') : ''}
         </div>
         <h3>Notes</h3>
         <div class="grid">
@@ -164,11 +180,12 @@ window.MonPage = (function () {
       const fd = new FormData(f), g = (k) => (fd.get(k) == null ? '' : String(fd.get(k)).trim());
       const num = (k) => (g(k) === '' ? '' : Number(g(k)));
       if (fd.has('entry')) m.entry = g('entry');
-      m.nick = g('nick'); m.gender = g('gender'); m.align = g('align');
+      m.kind = g('kind') || 'regular';
+      m.nick = g('nick'); m.gender = g('gender');
       m.shiny = fd.has('shiny'); m.lucky = fd.has('lucky');
       m.cp = num('cp'); m.iv = [num('iv0'), num('iv1'), num('iv2')]; m.level = num('level');
       m.fast = g('fast'); m.charged = [g('c0'), g('c1')];
-      m.max = g('max'); m.maxMoves = [0, 1, 2].map((i) => Number(g('mm' + i) || 0));
+      m.maxMoves = [0, 1, 2].map((i) => Number(g('mm' + i) || 0));
       m.mega = Number(g('mega') || 0);
       m.tags = g('tags').split(',').map((t) => t.trim()).filter(Boolean);
       m.notes = g('notes');
@@ -181,7 +198,7 @@ window.MonPage = (function () {
     // redraw when a choice changes what the form shows; fill the level when it's certain
     f.onchange = (ev) => {
       read();
-      if (['entry', 'max'].includes(ev.target.name)) return draw();
+      if (['entry', 'kind'].includes(ev.target.name)) return draw();
       if (['cp', 'iv0', 'iv1', 'iv2'].includes(ev.target.name)) {
         const e = Catalog.BYID[m.entry] || current;
         const ok = m.cp !== '' && m.iv.every((x) => x !== '');

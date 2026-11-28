@@ -5,10 +5,10 @@ window.Store = (function () {
   const LS_KEY = 'gotool.save.v1';
   const FILE = 'go-tool.json';
   const DEFAULT = () => ({
-    version: 1,
+    version: 2,
     savedAt: null,
     settings: {
-      variants: { normal: true, shiny: true, shadow: true, purified: true, dynamax: true, gmax: true, lucky: false, mega: false },
+      variants: { normal: true, shadow: true, purified: true, dynamax: true, gmax: true, shiny: false, lucky: false },
       cats: { base: true, regional: true, form: false, costume: false },
     },
     // owned[entryId][variant] = 1 (have it, ticked by hand) or 'na' (doesn't exist in the game)
@@ -27,7 +27,8 @@ window.Store = (function () {
     const out = DEFAULT();
     if (!s) return out;
     out.savedAt = s.savedAt || null;
-    Object.assign(out.settings.variants, (s.settings || {}).variants || {});
+    // version 2 (2026-11-28) moved completion to functional kinds, so older box choices are reset to the new defaults
+    if ((s.version || 1) >= 2) Object.assign(out.settings.variants, (s.settings || {}).variants || {});
     Object.assign(out.settings.cats, (s.settings || {}).cats || {});
     out.owned = s.owned || {};
     out.mons = s.mons || [];

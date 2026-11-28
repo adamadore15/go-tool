@@ -133,6 +133,10 @@
   function kindIcon(v, cls) {
     return v.icon ? `<img class="k-ico${cls ? ' ' + cls : ''}" src="img/${v.icon}" alt="" draggable="false">` : v.label;
   }
+  // A Pokémon or move type as its game icon (img/types), the name in the tooltip
+  function typeIcon(t, cls) {
+    return t ? `<img class="t-ico${cls ? ' ' + cls : ''}" src="img/types/${String(t).toLowerCase()}.webp" alt="${t}" title="${t}" draggable="false">` : '';
+  }
   function cellHTML(e, v) {
     if (!applies(e, v)) return `<span class="cell gap${v.league ? ' lg' : ''}" aria-hidden="true"></span>`; // keeps every kind in its own column
     const st = state(e, v);
@@ -258,7 +262,7 @@
     return `sprites/${encodeURIComponent(src.id)}${fem ? '.f' : ''}${shiny && fl.includes('s') ? '.s' : ''}.webp`;
   }
   window.Catalog = {
-    kindIcon,
+    kindIcon, typeIcon,
     DEX, BYID, VARIANTS, iconSrc, kindOf,
     formsOf: (num) => DEX.filter((e) => e.num === num),
     changed: (ids) => { ids.forEach(refreshRow); progress(); },

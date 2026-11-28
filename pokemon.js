@@ -87,7 +87,7 @@ window.MonPage = (function () {
     document.getElementById('monHead').innerHTML = `
       ${icon ? `<img class="ico big" src="${icon}" alt="">` : ''}
       <div><h2>${esc(e.name)} <span class="num">#${String(e.num).padStart(4, '0')}</span></h2>
-      <div class="hint">${e.types.join(' / ')} · Attack ${e.stats[0]} · Defense ${e.stats[1]} · HP ${e.stats[2]}</div>
+      <div class="hint"><span class="types">${e.types.map((t) => `<span class="type">${Catalog.typeIcon(t)}${t}</span>`).join('')}</span> · Attack ${e.stats[0]} · Defense ${e.stats[1]} · HP ${e.stats[2]}</div>
       <div class="hint">${mons.length ? `${mons.length} logged` : 'Nothing logged yet.'}</div></div>`;
     document.getElementById('monList').innerHTML = mons.map(cardHTML).join('');
     rulesUI();
@@ -124,20 +124,21 @@ window.MonPage = (function () {
     const iv = m.iv && m.iv.every((x) => x !== '' && x != null) ? m.iv : null;
     const pct = iv ? Math.round((iv[0] + iv[1] + iv[2]) / 45 * 100) : null;
     const badges = [
-      m.shiny && 'Shiny', m.lucky && 'Lucky', m.bb && 'Best Buddy', m.gender === 'm' && '♂', m.gender === 'f' && '♀',
+      m.lucky && 'Lucky', m.bb && 'Best Buddy', m.gender === 'm' && '♂', m.gender === 'f' && '♀',
       m.mega && `${tempLabel(e)} ${MEGA[m.mega]}`,
     ].filter(Boolean);
     const lg = leagueBadges(e, m);
     const tags = (m.tags || []).map((t) => '#' + t);
-    const moves = [m.fast, ...(m.charged || [])].filter(Boolean).map(moveName).join(' · ');
+    const moves = [m.fast, ...(m.charged || [])].filter(Boolean)
+      .map((id) => `<span class="move">${Catalog.typeIcon(MOVES[id] && MOVES[id].t)}${esc(moveName(id))}</span>`).join('');
     const maxm = hasMaxMoves(e, kind) && m.maxMoves && m.maxMoves.some(Boolean)
       ? `Max moves: Attack ${m.maxMoves[0] || '—'} · Guard ${m.maxMoves[1] || '—'} · Spirit ${m.maxMoves[2] || '—'}` : '';
     return `<button type="button" class="mon-card" data-uid="${m.uid}">
-      ${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}
+      <span class="ico-wrap">${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}${m.shiny ? '<img class="shiny-mark" src="img/kinds/shiny.webp" alt="Shiny" title="Shiny">' : ''}</span>
       <div class="mon-body">
         <div><span class="kind k-${kind}">${KINDS[kind]}</span> <b>${esc(m.nick || e.name)}</b>${e.form ? ` <span class="form">${esc(e.form)}</span>` : ''}</div>
         <div class="mon-stats">${m.cp ? `<b>CP ${m.cp}</b>` : ''}${m.level ? ` · Lv ${m.level}` : ''}${iv ? ` · ${pct}% (${iv.join('/')})` : ''}</div>
-        ${moves ? `<div class="hint">${esc(moves)}</div>` : ''}
+        ${moves ? `<div class="hint moves">${moves}</div>` : ''}
         ${maxm ? `<div class="hint">${maxm}</div>` : ''}
         ${badges.length + lg.length + tags.length ? `<div class="badges">${badges.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}${lg.map((b) => `<span class="tag lg">${esc(b)}</span>`).join('')}${tags.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}</div>` : ''}
         ${m.notes ? `<div class="hint notes">${esc(m.notes)}</div>` : ''}
@@ -195,6 +196,7 @@ window.MonPage = (function () {
 
   // ---- the log form ----
   function opt(v, label, sel) { return `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(label)}</option>`; }
+  const mvType = (id) => (MOVES[id] ? `${Catalog.typeIcon(MOVES[id].t, 'sm')}${MOVES[id].t}` : '');
   function moveOpts(list, elite, sel, blank) {
     const all = list.map((id) => [id, false]).concat(elite.map((id) => [id, true]));
     return (blank ? opt('', blank, !sel) : '') + all.map(([id, el]) => opt(id, moveName(id) + (MOVES[id] ? ` (${MOVES[id].t})` : '') + (el ? ' ★ Elite TM' : ''), id === sel)).join('');
@@ -235,9 +237,9 @@ window.MonPage = (function () {
           <div class="hint lvhint" id="lvHint">${lvText(m, lv)}</div>
         </div>
         <div class="grid">
-          <label class="full">Fast move<select name="fast">${moveOpts(e.fm || [], e.efm || [], m.fast, '—')}</select></label>
-          <label>Charged move<select name="c0">${moveOpts(e.cm || [], e.ecm || [], m.charged[0], '—')}</select></label>
-          <label>Second charged move<select name="c1">${moveOpts(e.cm || [], e.ecm || [], m.charged[1], 'Not unlocked')}</select></label>
+          <label class="full"><span>Fast move <span class="mv-t" data-for="fast">${mvType(m.fast)}</span></span><select name="fast">${moveOpts(e.fm || [], e.efm || [], m.fast, '—')}</select></label>
+          <label><span>Charged move <span class="mv-t" data-for="c0">${mvType(m.charged[0])}</span></span><select name="c0">${moveOpts(e.cm || [], e.ecm || [], m.charged[0], '—')}</select></label>
+          <label><span>Second charged move <span class="mv-t" data-for="c1">${mvType(m.charged[1])}</span></span><select name="c1">${moveOpts(e.cm || [], e.ecm || [], m.charged[1], 'Not unlocked')}</select></label>
         </div>
         <h3>PvP leagues <span class="hint">(tick the ones you're keeping it for)</span></h3>
         <div class="lg-box" id="lgBox">${leagueHTML(e, m)}</div>
@@ -286,6 +288,8 @@ window.MonPage = (function () {
     f.onchange = (ev) => {
       read();
       if (['entry', 'kind'].includes(ev.target.name)) return draw();
+      const mt = f.querySelector(`.mv-t[data-for="${ev.target.name}"]`);
+      if (mt) mt.innerHTML = mvType(ev.target.value);
       if (ev.target.name === 'level' || ev.target.name.startsWith('lg_')) {
         document.getElementById('lgBox').innerHTML = leagueHTML(Catalog.BYID[m.entry] || current, m);
       }

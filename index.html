@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GO Tool</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">GO Tool</div>
+  <nav class="tabs">
+    <button class="tab active" data-view="catalog">Catalog</button>
+    <button class="tab" data-view="gbl" disabled title="Coming next">Battle League</button>
+    <button class="tab" data-view="raids" disabled title="Coming later">Raids</button>
+  </nav>
+  <div class="conn">
+    <span id="connChip" class="chip">Saved in this browser</span>
+    <button id="connectBtn" class="btn">Connect folder</button>
+  </div>
+</header>
+
+<main id="view-catalog">
+  <section class="bar">
+    <input id="search" type="search" placeholder="Search a Pokémon, number or form…" autocomplete="off">
+    <select id="genFilter" aria-label="Generation">
+      <option value="">All gens</option>
+    </select>
+    <select id="showFilter" aria-label="Show">
+      <option value="all">Show all</option>
+      <option value="missing">Missing something</option>
+      <option value="done">Complete</option>
+    </select>
+    <button id="naModeBtn" class="btn ghost" title="Tap a box to mark it as not available in the game">Mark "doesn't exist"</button>
+    <button id="eventBtn" class="btn">Event check</button>
+    <button id="settingsBtn" class="btn ghost">Settings</button>
+  </section>
+
+  <section class="progress">
+    <div class="pbar"><div id="pfill"></div></div>
+    <div id="ptext" class="ptext"></div>
+  </section>
+
+  <section id="naBanner" class="banner" hidden>
+    "Doesn't exist" mode is on. Tap a box to grey it out (for example, a Pokémon with no shiny yet). Tap again to undo.
+    <button id="naDone" class="btn">Done</button>
+  </section>
+
+  <div id="list" class="list"></div>
+  <div id="more" class="more"></div>
+</main>
+
+<dialog id="eventDlg">
+  <form method="dialog" class="dlg">
+    <h2>Event check</h2>
+    <p class="hint">Paste the Pokémon from an event, one per line or separated by commas. Prefixes like
+      "Alolan", "Shiny" or "Shadow" are understood.</p>
+    <textarea id="eventText" rows="7" placeholder="Bulbasaur, Shiny Charmander&#10;Alolan Vulpix&#10;Shadow Ralts"></textarea>
+    <div class="row"><button type="button" id="eventRun" class="btn">Check</button>
+      <button class="btn ghost" value="close">Close</button></div>
+    <div id="eventOut"></div>
+  </form>
+</dialog>
+
+<dialog id="settingsDlg">
+  <form method="dialog" class="dlg">
+    <h2>What counts for you</h2>
+    <h3>Variants</h3>
+    <div id="variantOpts" class="opts"></div>
+    <h3>Which entries to list</h3>
+    <div id="catOpts" class="opts"></div>
+    <h3>Your data</h3>
+    <div class="row">
+      <button type="button" id="exportBtn" class="btn ghost">Download a backup</button>
+      <label class="btn ghost">Load a backup<input id="importFile" type="file" accept=".json" hidden></label>
+    </div>
+    <p class="hint" id="dexInfo"></p>
+    <div class="row"><button class="btn" value="close">Done</button></div>
+  </form>
+</dialog>
+
+<script src="dex.js"></script>
+<script src="dex-extra.js"></script>
+<script src="store.js"></script>
+<script src="catalog.js"></script>
+</body>
+</html>

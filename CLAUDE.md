@@ -1,0 +1,48 @@
+# GO Tool — project memory (read this first)
+
+A **personal Pokémon GO companion** for one user (Lee). It tracks what the GO app itself doesn't:
+1. **Catalog** — does Lee own each species in every variant they care about (shiny, shadow, purified,
+   Dynamax…)? A completion check, *not* an IV / perfection tracker.
+2. **GO Battle League log** — per-season rating, teams and notes (next).
+3. **Raid Challenge log** — a "solo Dex" of raid bosses with clear times, revisited to beat them (later).
+
+Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG). GO Tool copies its setup on purpose.
+
+## How it runs
+- Plain HTML/CSS/JS, **no build step, no framework, no server**. Open `index.html` in Chrome or Edge.
+- The save lives in the browser (localStorage) **and**, once Lee clicks **Connect folder** and picks the
+  GO Tool folder, in `data/go-tool.json` there (File System Access API; the folder handle is remembered in
+  IndexedDB). On connect, whichever copy has the newer `savedAt` wins.
+- Lee's live copy is a OneDrive folder (`Documents\GO Tool`), so it also opens on the phone (browser-only save there).
+
+## Files
+| File | What it is |
+|---|---|
+| `index.html`, `styles.css` | the page |
+| `dex.js` | **generated** Pokémon list (`window.GODEX`, `GODEX_META`). Never hand-edit. |
+| `dex-extra.js` | hand-kept fixes on top of `dex.js` (`add` / `fix` / `hide`) for anything the game data lags on |
+| `store.js` | `Store`: the save, localStorage + folder file |
+| `catalog.js` | the Catalog view |
+| `tools/build_dex.py` | rebuilds `dex.js` from the game master |
+
+## Pokémon data
+- Source: PokeMiners game master (`raw.githubusercontent.com/PokeMiners/game_masters/master/latest/latest.json`,
+  its date is `latest/timestamp.txt`, ms since epoch) + English names from PokeAPI's `pokemon_species_names.csv`.
+- **It lags the game.** As of 2026-11-28 the newest copy is dated 2026-08-28 (e.g. Kingambit has no Kowtow Cleave).
+  Put anything missing in `dex-extra.js` rather than waiting.
+- Entries come from `pokemonSettings` rows (so unreleased species like Basculegion are left out). `cat` is
+  `base` / `regional` / `form` / `costume`; costume = `isCostume` flag or a year in the form name. `_S`,
+  `_SHADOW`, `_PURIFIED` form rows are dropped. `shadow` = species has a shadow form (drives Shadow/Purified boxes).
+- Not in the game master: shiny availability, raid bosses, events. Lee greys out boxes that don't exist
+  ("doesn't exist" mode, stored as `'na'`).
+
+## Save shape (`data/go-tool.json`)
+`{ version, savedAt, settings: { variants: {normal, shiny, …}, cats: {base, regional, form, costume} }, owned: { <entryId>: { <variant>: 1 | 'na' } } }`
+
+## Working with Lee
+- **No coding background.** Plain language, click-by-click steps, readable PR descriptions.
+- Workflow: branch → PR → Lee merges → Claude copies changed files into the OneDrive folder → Lee checks it.
+- Don't build features that "solve" things for Lee (pick teams, counters) unless asked — same philosophy as Trainer's Table.
+
+## Testing
+Headless Playwright on `file://.../index.html` (localStorage works there); `node --check *.js` for syntax.

@@ -1,0 +1,141 @@
+// Store: Lee's save (what's owned, settings). Always kept in this browser (localStorage) so the app
+// works anywhere, and written to data/go-tool.json in the connected folder (OneDrive) when connected.
+// Whichever copy was saved most recently wins when the two meet.
+window.Store = (function () {
+  const LS_KEY = 'gotool.save.v1';
+  const FILE = 'go-tool.json';
+  const DEFAULT = () => ({
+    version: 1,
+    savedAt: null,
+    settings: {
+      variants: { normal: true, shiny: true, shadow: true, purified: true, dynamax: true, lucky: false, mega: false },
+      cats: { base: true, regional: true, form: false, costume: false },
+    },
+    // owned[entryId][variant] = 1 (have it) or 'na' (doesn't exist in the game)
+    owned: {},
+  });
+
+  let save = DEFAULT();
+  let dirHandle = null; // the data/ folder
+  let live = false;
+  let writeTimer = null;
+  const listeners = [];
+
+  function merge(base, s) {
+    const out = DEFAULT();
+    if (!s) return out;
+    out.savedAt = s.savedAt || null;
+    Object.assign(out.settings.variants, (s.settings || {}).variants || {});
+    Object.assign(out.settings.cats, (s.settings || {}).cats || {});
+    out.owned = s.owned || {};
+    return out;
+  }
+
+  function loadLocal() {
+    try { save = merge(null, JSON.parse(localStorage.getItem(LS_KEY))); } catch (e) { save = DEFAULT(); }
+  }
+
+  function saveLocal() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(save)); } catch (e) { /* private mode: ignore */ }
+  }
+
+  function changed() {
+    save.savedAt = new Date().toISOString();
+    saveLocal();
+    if (live) {
+      clearTimeout(writeTimer);
+      writeTimer = setTimeout(writeFile, 600);
+    }
+  }
+
+  async function writeFile() {
+    if (!dirHandle) return;
+    try {
+      const fh = await dirHandle.getFileHandle(FILE, { create: true });
+      const w = await fh.createWritable();
+      await w.write(JSON.stringify(save, null, 1));
+      await w.close();
+      emit('saved');
+    } catch (e) {
+      live = false;
+      emit('error', e);
+    }
+  }
+
+  // ---- folder handle memory (IndexedDB), so reconnecting is one click ----
+  function idb() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('gotool', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  }
+  async function idbGet(k) {
+    const db = await idb();
+    return new Promise((res) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); });
+  }
+  async function idbSet(k, v) {
+    const db = await idb();
+    return new Promise((res) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = res; });
+  }
+
+  async function useRoot(root) {
+    // Prefer a data/ subfolder (same layout as Trainer's Table); create it if missing.
+    dirHandle = await root.getDirectoryHandle('data', { create: true });
+    let fileSave = null;
+    try {
+      const fh = await dirHandle.getFileHandle(FILE);
+      fileSave = JSON.parse(await (await fh.getFile()).text());
+    } catch (e) { /* no file yet */ }
+    live = true;
+    if (fileSave && (!save.savedAt || (fileSave.savedAt || '') > save.savedAt)) {
+      save = merge(null, fileSave);
+      saveLocal();
+      emit('loaded', 'folder');
+    } else {
+      await writeFile(); // this browser's copy is newer (or the folder is empty)
+      emit('loaded', 'browser');
+    }
+  }
+
+  async function connect() {
+    if (!window.showDirectoryPicker) throw new Error('This browser cannot open folders. Use Chrome or Edge on a computer.');
+    let root = await idbGet('root');
+    if (root) {
+      const p = await root.requestPermission({ mode: 'readwrite' });
+      if (p !== 'granted') root = null;
+    }
+    if (!root) {
+      root = await window.showDirectoryPicker({ id: 'gotool', mode: 'readwrite' });
+      await idbSet('root', root);
+    }
+    await useRoot(root);
+  }
+
+  async function hasRemembered() {
+    try { return !!(await idbGet('root')); } catch (e) { return false; }
+  }
+
+  function on(fn) { listeners.push(fn); }
+  function emit(ev, x) { listeners.forEach((f) => f(ev, x)); }
+
+  function get(id, v) { return (save.owned[id] || {})[v]; }
+  function set(id, v, val) {
+    const o = save.owned[id] || (save.owned[id] = {});
+    if (val == null) delete o[v]; else o[v] = val;
+    if (!Object.keys(o).length) delete save.owned[id];
+    changed();
+  }
+
+  function exportJSON() { return JSON.stringify(save, null, 1); }
+  function importJSON(text) { save = merge(null, JSON.parse(text)); changed(); emit('loaded', 'import'); }
+
+  loadLocal();
+  return {
+    get, set, connect, hasRemembered, on, exportJSON, importJSON,
+    settings: () => save.settings,
+    settingsChanged: changed,
+    isLive: () => live,
+  };
+})();

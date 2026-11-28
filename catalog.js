@@ -12,6 +12,7 @@
     { key: 'gmax', label: 'Gigantamax', applies: (e) => !!(window.GOSPRITES_GMAX || {})[e.num], match: (m) => kindOf(m) === 'gmax' },
     { key: 'shiny', label: 'Shiny', extra: true, match: (m) => m.shiny },
     { key: 'lucky', label: 'Lucky', extra: true, match: (m) => m.lucky },
+    { key: 'bb', label: 'Best Buddy', extra: true, match: (m) => m.bb },
     // PvP leagues: a role a Pokémon plays, not a kind. They have their own progress line.
     { key: 'gl', label: 'Great League', league: PvP.LEAGUES[0], applies: (e) => leagueShown(e, PvP.LEAGUES[0]),
       match: (m, e) => leagueMatch(m, e, PvP.LEAGUES[0]) },
@@ -24,7 +25,7 @@
   // If the species can never go over the cap (e.g. Umbreon for Ultra League), any one you've logged counts.
   // A species below the league's minimum max CP only gets the box once one of its logged Pokémon is ticked for it.
   function leagueMatch(m, e, L) {
-    if (PvP.fits(e, L) && PvP.maxCP(e) <= L.cap) return true;
+    if (PvP.fits(e, L) && PvP.maxCP(e, m.bb) <= L.cap) return true;
     const cpOk = m.cp === '' || m.cp == null || Number(m.cp) <= L.cap;
     return (m.leagues || []).includes(L.tag) && cpOk;
   }

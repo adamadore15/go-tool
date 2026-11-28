@@ -8,7 +8,7 @@ window.Store = (function () {
     version: 2,
     savedAt: null,
     settings: {
-      variants: { normal: true, shadow: true, purified: true, dynamax: true, gmax: true, shiny: false, lucky: false, gl: true, ul: true, lc: true },
+      variants: { normal: true, shadow: true, purified: true, dynamax: true, gmax: true, shiny: false, lucky: false, bb: false, gl: true, ul: true, lc: true },
       cats: { base: true, regional: true, form: false, costume: false },
       finalOnly: { gl: true, ul: true },  // kind -> true: only counts on fully evolved Pokémon
       species: {},    // dex number -> { kind: 'on' | 'off' }, per-species choice from the species page

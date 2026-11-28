@@ -68,6 +68,9 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
   `fs` (first stage, no `parentPokemonId`, from `build_dex.py`) and `fe === false` (`PvP.allowed`). So Pikachu (from Pichu)
   and Ivysaur are out. It ignores "fully evolved only". **No IV rank for Little Cup** (Lee's call, `noRank`).
 - The log form shows each league's IV rank live once all three IVs are in; cards show badges like "GL #37".
+- **Best Buddy** (`m.bb`, Looks): ranked among level-51 spreads (`PvP.rank(..., bb)`), with the level-50 rank shown beside it;
+  its auto-count uses the level-51 max CP. The level reading also tries the CP as a buddy-boosted one (`levelOptions`).
+  Optional "Best Buddy" box in Settings (extra, off by default).
 
 ## Save shape (`data/go-tool.json`)
 `{ version, savedAt, settings: { variants: {normal, shiny, …}, cats: {base, regional, form, costume} }, owned: { <entryId>: { <variant>: 1 | 'na' } }, mons: [ …logged Pokémon, fields documented at the top of pokemon.js ] }`

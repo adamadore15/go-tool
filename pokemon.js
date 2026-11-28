@@ -3,8 +3,8 @@
 // A logged Pokémon (Store.mons()) looks like:
 // { uid, added, entry: dex id (form/costume),
 //   kind: 'regular'|'shadow'|'purified'|'dynamax'|'gmax'      <- what counts for completion
-//   nick, gender: 'm'|'f'|'', shiny, lucky                     <- looks
-//   cp, iv: [atk, def, hp], level, fast, charged: [move, move|''],
+//   nick, gender: 'm'|'f'|'', shiny, lucky, bb (Best Buddy)    <- looks
+//   cp, iv: [atk, def, hp], level (its own level; a Best Buddy shows +1 while it's your buddy), fast, charged: [move, move|''],
 //   mega: 0..4 (none/Base/High/Max/Super Max), maxMoves: [attack, guard, spirit]  <- growth
 //   leagues: ['great'|'ultra'] (PvP teams it is for; a species that can't pass the cap counts on its own),
 //   tags: [..], notes }
@@ -35,6 +35,16 @@ window.MonPage = (function () {
     const out = [];
     for (let l = 1; l <= 51; l += 0.5) if (cpOf(e, iv, l) === cp) out.push(l);
     return out;
+  }
+  // Level a logged Pokémon is at, from its CP and IVs. A Best Buddy's CP may have been read while it was your
+  // buddy (+1 level), so both readings are tried. -> [{ level, boosted }] with unique levels (max 50)
+  function levelOptions(e, iv, cp, bb) {
+    const seen = {}, out = [];
+    for (const l of levelsFor(e, iv, cp)) {
+      if (l <= 50 && !seen[l]) { seen[l] = 1; out.push({ level: l, boosted: false }); }
+      if (bb && l - 1 >= 1 && !seen[l - 1]) { seen[l - 1] = 1; out.push({ level: l - 1, boosted: true }); }
+    }
+    return out.sort((a, b) => a.level - b.level);
   }
 
   // ---- dialogs ----
@@ -113,7 +123,7 @@ window.MonPage = (function () {
     const iv = m.iv && m.iv.every((x) => x !== '' && x != null) ? m.iv : null;
     const pct = iv ? Math.round((iv[0] + iv[1] + iv[2]) / 45 * 100) : null;
     const badges = [
-      m.shiny && 'Shiny', m.lucky && 'Lucky', m.gender === 'm' && '♂', m.gender === 'f' && '♀',
+      m.shiny && 'Shiny', m.lucky && 'Lucky', m.bb && 'Best Buddy', m.gender === 'm' && '♂', m.gender === 'f' && '♀',
       m.mega && `${tempLabel(e)} ${MEGA[m.mega]}`,
     ].filter(Boolean);
     const lg = leagueBadges(e, m);
@@ -133,10 +143,12 @@ window.MonPage = (function () {
       </div></button>`;
   }
 
+  const lvOk = (m) => m.cp !== '' && m.cp != null && m.iv.every((x) => x !== '' && x != null);
+  function lvList(e, m) { return lvOk(m) ? levelOptions(e, m.iv.map(Number), Number(m.cp), m.bb) : []; }
   function lvText(m, lv) {
-    const ok = m.cp !== '' && m.cp != null && m.iv.every((x) => x !== '' && x != null);
-    return lv.length === 1 ? `Your CP and IVs mean level <b>${lv[0]}</b>.` : lv.length ? `Could be level ${lv.join(' or ')}.`
-      : ok ? 'Those numbers don\u2019t match any level. Double-check the CP and IVs.' : 'Enter CP and all three IVs and the level is worked out for you.';
+    const say = (o) => o.boosted ? `${o.level} (that CP was shown at ${o.level + 1}, while it was your buddy)` : `${o.level}`;
+    return lv.length === 1 ? `Your CP and IVs mean level <b>${say(lv[0])}</b>.` : lv.length ? `Could be level ${lv.map(say).join(' or ')}.`
+      : lvOk(m) ? 'Those numbers don\u2019t match any level. Double-check the CP and IVs.' : 'Enter CP and all three IVs and the level is worked out for you.';
   }
   function kindOk(e, k) {
     if (k === 'shadow' || k === 'purified') return e.shadow;
@@ -147,21 +159,23 @@ window.MonPage = (function () {
   // ---- PvP leagues: which ones it's for, CP check, IV rank ----
   const ivOk = (m) => m.iv && m.iv.every((x) => x !== '' && x != null);
   const fmt = (n) => n.toLocaleString('en-US');
-  function leagueRank(e, m, L) { return ivOk(m) ? PvP.rank(e, m.iv.map(Number), L.cap) : null; }
+  // bb: a Best Buddy is ranked among level-51 spreads (its boosted level while it's your buddy)
+  function leagueRank(e, m, L, bb) { return ivOk(m) ? PvP.rank(e, m.iv.map(Number), L.cap, bb) : null; }
   function leagueHTML(e, m) {
     return PvP.LEAGUES.map((L) => {
-      const top = PvP.maxCP(e), fits = PvP.fits(e, L), auto = fits && top <= L.cap;
+      const top = PvP.maxCP(e, m.bb), fits = PvP.fits(e, L), auto = fits && top <= L.cap;
       // Ultra League makes no sense for a species that can't even pass the Great League cap
       if (!PvP.allowed(e, L) || (!fits && L.key === 'ul' && top <= PvP.LEAGUES[0].cap)) return '';
       const on = (m.leagues || []).includes(L.tag);
       const over = m.cp !== '' && m.cp != null && Number(m.cp) > L.cap;
-      const r = leagueRank(e, m, L);
+      const r = leagueRank(e, m, L, m.bb), r0 = m.bb ? leagueRank(e, m, L) : null;
       const lines = [];
       if (!fits) lines.push(`Max CP ${fmt(top)} is low for ${L.name}, so it has no box unless you tick this.`);
       if (auto) lines.push(`Can never go over ${fmt(L.cap)} CP (max ${fmt(top)}), so it counts for ${L.name} on its own.`);
       else if (over) lines.push(`<span class="ev-miss">CP ${fmt(Number(m.cp))} is over the ${fmt(L.cap)} cap, so it won't count here.</span>`);
       if (L.noRank && !over) lines.push(`Tick it if you're keeping it for ${L.name} (${fmt(L.cap)} CP).`);
-      if (!L.noRank) lines.push(r ? `IV rank <b>${fmt(r.rank)}</b> of ${fmt(r.of)} (${r.pct}% of the best), best at level ${r.level} / CP ${fmt(r.cp)}.`
+      if (!L.noRank) lines.push(r ? `IV rank <b>${fmt(r.rank)}</b> of ${fmt(r.of)}${m.bb ? ' as Best Buddy' : ''} (${r.pct}% of the best), best at level ${r.level} / CP ${fmt(r.cp)}.`
+        + (r0 ? ` Without the buddy boost: rank ${fmt(r0.rank)} (${r0.pct}%).` : '')
         : ivOk(m) ? 'These IVs can’t get under the cap at any level.' : 'Enter all three IVs to see its rank.');
       return `<div class="lg-row">
         ${auto ? `<b>${L.name}</b>` : `<label class="chk"><input type="checkbox" name="lg_${L.tag}"${on ? ' checked' : ''}> <b>${L.name}</b></label>`}
@@ -170,8 +184,8 @@ window.MonPage = (function () {
   }
   // short card badges: "GL #37" for the leagues it's for (or counts for on its own)
   function leagueBadges(e, m) {
-    return PvP.LEAGUES.filter((L) => PvP.allowed(e, L)).filter((L) => (m.leagues || []).includes(L.tag) || (PvP.fits(e, L) && PvP.maxCP(e) <= L.cap))
-      .map((L) => { const r = leagueRank(e, m, L);
+    return PvP.LEAGUES.filter((L) => PvP.allowed(e, L)).filter((L) => (m.leagues || []).includes(L.tag) || (PvP.fits(e, L) && PvP.maxCP(e, m.bb) <= L.cap))
+      .map((L) => { const r = leagueRank(e, m, L, m.bb);
         return m.cp !== '' && m.cp != null && Number(m.cp) > L.cap ? L.short + ' (CP too high)' : L.short + (r && !L.noRank ? ' #' + r.rank : ''); });
   }
 
@@ -192,7 +206,7 @@ window.MonPage = (function () {
     const draw = () => {
       const e = Catalog.BYID[m.entry] || current;
       if (!kindOk(e, m.kind)) m.kind = 'regular';
-      const lv = m.cp && m.iv.every((x) => x !== '' && x != null) ? levelsFor(e, m.iv.map(Number), Number(m.cp)) : [];
+      const lv = lvList(e, m);
       f.innerHTML = `
         <h2>${isNew ? 'Log' : 'Edit'} ${esc(current.name)}</h2>
         <h3>Kind <span class="hint">(this is what counts toward completion)</span></h3>
@@ -205,6 +219,7 @@ window.MonPage = (function () {
           <label>Nickname <input name="nick" value="${esc(m.nick)}" placeholder="optional"></label>
           <label class="chk"><input type="checkbox" name="shiny"${m.shiny ? ' checked' : ''}> Shiny</label>
           <label class="chk"><input type="checkbox" name="lucky"${m.lucky ? ' checked' : ''}> Lucky</label>
+          <label class="chk"><input type="checkbox" name="bb"${m.bb ? ' checked' : ''}> Best Buddy</label>
         </div>
         <h3>Growth</h3>
         <div class="grid four">
@@ -249,7 +264,7 @@ window.MonPage = (function () {
       if (fd.has('entry')) m.entry = g('entry');
       m.kind = g('kind') || 'regular';
       m.nick = g('nick'); m.gender = g('gender');
-      m.shiny = fd.has('shiny'); m.lucky = fd.has('lucky');
+      m.shiny = fd.has('shiny'); m.lucky = fd.has('lucky'); m.bb = fd.has('bb');
       m.cp = num('cp'); m.iv = [num('iv0'), num('iv1'), num('iv2')]; m.level = num('level');
       m.fast = g('fast'); m.charged = [g('c0'), g('c1')];
       m.maxMoves = [0, 1, 2].map((i) => Number(g('mm' + i) || 0));
@@ -267,13 +282,12 @@ window.MonPage = (function () {
     f.onchange = (ev) => {
       read();
       if (['entry', 'kind'].includes(ev.target.name)) return draw();
-      if (['cp', 'iv0', 'iv1', 'iv2'].includes(ev.target.name)) {
+      if (['cp', 'iv0', 'iv1', 'iv2', 'bb'].includes(ev.target.name)) {
         const e = Catalog.BYID[m.entry] || current;
-        const ok = m.cp !== '' && m.iv.every((x) => x !== '');
-        const lv = ok ? levelsFor(e, m.iv, m.cp) : [];
-        if (lv.length === 1) { m.level = lv[0]; f.elements.level.value = lv[0]; }
+        const lv = lvList(e, m);
+        if (lv.length === 1) { m.level = lv[0].level; f.elements.level.value = lv[0].level; }
         document.getElementById('lgBox').innerHTML = leagueHTML(e, m);
-        document.getElementById('lvHint').innerHTML = lv.length === 1 ? `Your CP and IVs mean level <b>${lv[0]}</b>.` : lv.length ? `Could be level ${lv.join(' or ')}.` : ok ? 'Those numbers don’t match any level. Double-check the CP and IVs.' : 'Enter CP and all three IVs and the level is worked out for you.';
+        document.getElementById('lvHint').innerHTML = lvText(m, lv);
       }
     };
     f.onsubmit = (ev) => {

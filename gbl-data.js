@@ -4,7 +4,8 @@
 //
 // format: { name, league: 'great'|'ultra'|'master'|'little', cap,
 //           types: [only these types], banTypes: [none of these types], ban: [species names not allowed],
-//           note: a rule the tool can't check (Lee decides) }
+//           note: a rule the tool can't check (Lee decides),
+//           icon: picture in img/gbl/ (without .webp); formats without one show their league's icon }
 // season: { id, name, url, blocks: [[start, end, [format keys]], ...] }
 //   Dates are Lee's calendar days. A block runs from 1 PM PST on its start day to 1 PM PST on its end day
 //   (3 PM in Honduras), so on a switch day both weeks' formats are offered.
@@ -16,28 +17,34 @@ window.GBL_DATA = {
     { rank: 23, name: 'Expert', rating: 2750 },
     { rank: 24, name: 'Legend', rating: 3000 },
   ],
+  // pictures (img/gbl/*.webp): this season's format icons come from its news page; league icons, Holiday Cup, rank
+  // shields and badges from PokeMiners pogo_assets "Images/Combat". League icons by league,
+  // rank shields for ranks 1-20 (four tiers, the number is drawn on top) and the Ace..Legend badges
+  leagueIcons: { great: 'great', ultra: 'ultra', master: 'master', little: 'little' },
+  rankIcons: ['rank-1', 'rank-2', 'rank-3', 'rank-4'],   // ranks 1-5, 6-10, 11-15, 16-20
+  milestoneIcons: { Ace: 'ace', Veteran: 'veteran', Expert: 'expert', Legend: 'legend' },
   formats: {
     'great': { name: 'Great League', league: 'great', cap: 1500 },
     'ultra': { name: 'Ultra League', league: 'ultra', cap: 2500 },
     'master': { name: 'Master League', league: 'master', cap: Infinity },
-    'great-mega': { name: 'Great League: Mega Edition', league: 'great', cap: 1500 },
-    'ultra-mega': { name: 'Ultra League: Mega Edition', league: 'ultra', cap: 2500 },
-    'master-mega': { name: 'Master League: Mega Edition', league: 'master', cap: Infinity },
-    'mountain-gl': { name: 'Mountain Cup: Great League Edition', league: 'great', cap: 1500,
+    'great-mega': { icon: 'great-mega', name: 'Great League: Mega Edition', league: 'great', cap: 1500 },
+    'ultra-mega': { icon: 'ultra-mega', name: 'Ultra League: Mega Edition', league: 'ultra', cap: 2500 },
+    'master-mega': { icon: 'master-mega', name: 'Master League: Mega Edition', league: 'master', cap: Infinity },
+    'mountain-gl': { icon: 'mountain', name: 'Mountain Cup: Great League Edition', league: 'great', cap: 1500,
       types: ['Rock', 'Ground', 'Ice', 'Steel'] },
-    'holiday-gl': { name: 'Holiday Cup: Great League Edition', league: 'great', cap: 1500,
+    'holiday-gl': { icon: 'holiday', name: 'Holiday Cup: Great League Edition', league: 'great', cap: 1500,
       types: ['Normal', 'Grass', 'Electric', 'Flying', 'Ice', 'Ghost'] },
-    'fighting-gl': { name: 'Fighting Cup: Great League Edition', league: 'great', cap: 1500,
+    'fighting-gl': { icon: 'fighting', name: 'Fighting Cup: Great League Edition', league: 'great', cap: 1500,
       types: ['Fighting'], banTypes: ['Flying', 'Psychic', 'Ghost'] },
-    'jungle-gl': { name: 'Jungle Cup: Great League Edition', league: 'great', cap: 1500,
+    'jungle-gl': { icon: 'jungle', name: 'Jungle Cup: Great League Edition', league: 'great', cap: 1500,
       types: ['Normal', 'Grass', 'Electric', 'Bug', 'Flying', 'Poison', 'Ground', 'Dark'] },
-    'love-gl': { name: 'Love Cup: Great League Edition', league: 'great', cap: 1500,
+    'love-gl': { icon: 'love', name: 'Love Cup: Great League Edition', league: 'great', cap: 1500,
       note: 'Only red or pink Pokémon (you decide).' },
-    'gocs-2027': { name: '2027 GO Championships Series Cup', league: 'great', cap: 1500,
+    'gocs-2027': { icon: 'gocs', name: '2027 GO Championships Series Cup', league: 'great', cap: 1500,
       types: ['Electric', 'Rock', 'Poison', 'Ice', 'Dark'], banTypes: ['Grass', 'Ground', 'Fighting', 'Steel', 'Fairy'],
       ban: ['Nidorina', 'Grimer', 'Lanturn', 'Magcargo', 'Sableye', 'Pachirisu', 'Drapion', 'Crustle', 'Malamar',
         'Dragalge', 'Charjabug', 'Minior', 'Carkol', 'Coalossal'] },
-    'mega-catch-gl': { name: 'Mega Catch Cup: Great League Edition', league: 'great', cap: 1500,
+    'mega-catch-gl': { icon: 'mega-catch', name: 'Mega Catch Cup: Great League Edition', league: 'great', cap: 1500,
       note: 'Only Pokémon caught this season, no Mythicals (you decide).' },
   },
   seasons: [

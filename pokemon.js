@@ -40,11 +40,13 @@ window.MonPage = (function () {
         <div class="mon-head" id="monHead"></div>
         <div class="row"><button class="btn" id="monAdd">+ Log a Pokémon</button>
           <button class="btn ghost" id="monClose">Close</button></div>
+        <details class="counts" id="monCounts"><summary>What counts for this Pokémon</summary><div id="monRules"></div></details>
         <div id="monList" class="mon-list"></div>
       </div></dialog>
       <dialog id="editDlg" class="wide"><form class="dlg" id="editForm" autocomplete="off"></form></dialog>`);
     document.getElementById('monClose').onclick = () => document.getElementById('monDlg').close();
     document.getElementById('monAdd').onclick = () => edit(null);
+    document.getElementById('monRules').addEventListener('change', onRule);
     document.getElementById('monList').addEventListener('click', (ev) => {
       const c = ev.target.closest('[data-uid]');
       if (c) edit(Store.mons().find((m) => m.uid === c.dataset.uid));
@@ -72,6 +74,31 @@ window.MonPage = (function () {
       <div class="hint">${e.types.join(' / ')} · Attack ${e.stats[0]} · Defense ${e.stats[1]} · HP ${e.stats[2]}</div>
       <div class="hint">${mons.length ? `${mons.length} logged` : 'Nothing logged yet.'}</div></div>`;
     document.getElementById('monList').innerHTML = mons.map(cardHTML).join('');
+    rulesUI();
+  }
+
+  // per-species choice: follow Settings, always count, or never count
+  function rulesUI() {
+    const e = current;
+    const sp = (Store.settings().species || {})[e.num] || {};
+    const kinds = Catalog.VARIANTS.filter((v) => Catalog.exists(e, v));
+    document.getElementById('monRules').innerHTML = `<table class="rules">${kinds.map((v) => {
+      const def = Catalog.byDefault(e, v) ? 'counts' : 'doesn\u2019t count';
+      return `<tr><td>${v.label}</td><td><select data-rule="${v.key}">
+        ${opt('', `Same as Settings (${def})`, !sp[v.key])}${opt('on', 'Always count', sp[v.key] === 'on')}${opt('off', 'Don\u2019t count', sp[v.key] === 'off')}
+      </select></td></tr>`;
+    }).join('')}</table><p class="hint">Applies to all forms of ${esc(e.name)}.</p>`;
+  }
+  function onRule(ev) {
+    const k = ev.target.dataset.rule; if (!k) return;
+    const S = Store.settings();
+    const all = S.species || (S.species = {});
+    const sp = all[current.num] || (all[current.num] = {});
+    if (ev.target.value) sp[k] = ev.target.value; else delete sp[k];
+    if (!Object.keys(sp).length) delete all[current.num];
+    Store.settingsChanged();
+    Catalog.rerender();
+    rulesUI();
   }
 
   function cardHTML(m) {

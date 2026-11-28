@@ -50,8 +50,30 @@
     return `<img class="ico" loading="lazy" alt="" src="sprites/${encodeURIComponent(src.id)}${shiny ? '.s' : ''}.webp"${shiny ? ' title="Shiny"' : ''}>`;
   }
 
-  function activeVariants() { const v = Store.settings().variants; return VARIANTS.filter((x) => v[x.key]); }
-  function applies(e, v) { return !v.applies || v.applies(e); }
+  // Which boxes count, in order of priority:
+  //   1. the kind must exist for this Pokémon (e.g. Shadow only where a shadow form exists)
+  //   2. a per-species choice on the species page: 'on' (always count) or 'off' (never count)
+  //   3. Settings: the kind is switched on, and if "fully evolved only" is set, the Pokémon is fully evolved
+  function exists(e, v) { return !v.applies || v.applies(e); }
+  function byDefault(e, v) {
+    const S = Store.settings();
+    if (!S.variants[v.key]) return false;
+    if ((S.finalOnly || {})[v.key] && e.fe === false) return false;
+    return true;
+  }
+  function applies(e, v) {
+    if (!exists(e, v)) return false;
+    const sp = (Store.settings().species || {})[e.num] || {};
+    if (sp[v.key] === 'on') return true;
+    if (sp[v.key] === 'off') return false;
+    return byDefault(e, v);
+  }
+  // kinds that could show anywhere (switched on globally, or forced on for some species)
+  function activeVariants() {
+    const S = Store.settings();
+    const forced = new Set(Object.values(S.species || {}).flatMap((o) => Object.keys(o).filter((k) => o[k] === 'on')));
+    return VARIANTS.filter((x) => S.variants[x.key] || forced.has(x.key));
+  }
 
   // a box is "have" when ticked by hand or when a logged Pokémon matches it
   function monsOf(id) { return Store.mons().filter((m) => m.entry === id); }
@@ -177,7 +199,12 @@
   // ---- Settings ----
   function settingsUI() {
     const s = Store.settings();
-    $('variantOpts').innerHTML = VARIANTS.map((v) => `<label><input type="checkbox" data-sv="${v.key}" ${s.variants[v.key] ? 'checked' : ''}> ${v.label}${v.extra ? ' <span class="hint">(looks only)</span>' : ''}</label>`).join('');
+    const fo = s.finalOnly || {};
+    $('variantOpts').innerHTML = `<table class="rules"><tr><th></th><th>Counts</th><th>Fully evolved only</th></tr>` +
+      VARIANTS.map((v) => `<tr><td>${v.label}${v.extra ? ' <span class="hint">(looks only)</span>' : ''}</td>
+        <td><input type="checkbox" data-sv="${v.key}" ${s.variants[v.key] ? 'checked' : ''} aria-label="${v.label} counts"></td>
+        <td><input type="checkbox" data-sf="${v.key}" ${fo[v.key] ? 'checked' : ''} ${s.variants[v.key] ? '' : 'disabled'} aria-label="${v.label} fully evolved only"></td></tr>`).join('') +
+      `</table><p class="hint">You can also change this for a single Pokémon from its own page.</p>`;
     $('catOpts').innerHTML = CATS.map((c) => `<label><input type="checkbox" data-sc="${c.key}" ${s.cats[c.key] ? 'checked' : ''}> ${c.label}</label>`).join('');
     const m = window.GODEX_META || {};
     $('dexInfo').textContent = `Pokémon list: ${m.count} entries from the ${m.source}` + (m.gameData ? `, game data dated ${m.gameData}` : '') + `. Built ${m.built}.`;
@@ -204,6 +231,8 @@
     DEX, BYID, VARIANTS, iconSrc, kindOf,
     formsOf: (num) => DEX.filter((e) => e.num === num),
     changed: (ids) => { ids.forEach(refreshRow); progress(); },
+    rerender: () => render(true),
+    exists, byDefault, applies,
   };
 
   // ---- wiring ----
@@ -225,8 +254,9 @@
     $('settingsDlg').addEventListener('change', (ev) => {
       const t = ev.target, s = Store.settings();
       if (t.dataset.sv) s.variants[t.dataset.sv] = t.checked;
+      if (t.dataset.sf) (s.finalOnly = s.finalOnly || {})[t.dataset.sf] = t.checked;
       if (t.dataset.sc) s.cats[t.dataset.sc] = t.checked;
-      if (t.dataset.sv || t.dataset.sc) { Store.settingsChanged(); render(); }
+      if (t.dataset.sv || t.dataset.sf || t.dataset.sc) { Store.settingsChanged(); render(); if (t.dataset.sv) settingsUI(); }
     });
     $('exportBtn').addEventListener('click', () => {
       const a = document.createElement('a');

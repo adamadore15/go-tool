@@ -148,6 +148,7 @@ def main():
                 'mega': bool(r.get('tempEvoOverrides')),
                 'stats': [st.get('baseAttack'), st.get('baseDefense'), st.get('baseStamina')],
                 'g': genders.get(sid, 'mf'),
+                'fe': not any('evolution' in b for b in r.get('evolutionBranch', [])),
                 'fm': [m for m in r.get('quickMoves', []) if isinstance(m, str)],
                 'cm': [m for m in r.get('cinematicMoves', []) if isinstance(m, str)],
                 'efm': [m for m in r.get('eliteQuickMove', []) if isinstance(m, str)],

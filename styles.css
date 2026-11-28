@@ -103,3 +103,10 @@ dialog.wide { width: min(760px, calc(100vw - 16px)); max-height: calc(100vh - 32
 .k-dynamax { background: #c2185b; color: #fff; } .k-gmax { background: #7b1fa2; color: #fff; }
 .lvhint { grid-column: span 3; align-self: end; }
 @media (max-width: 600px) { .lvhint { grid-column: 1 / -1; } }
+table.rules { border-collapse: collapse; }
+table.rules th, table.rules td { padding: 4px 10px 4px 0; text-align: left; font-size: 14px; }
+table.rules th { font-weight: 600; color: var(--muted); font-size: 12px; }
+table.rules td:nth-child(n+2) { text-align: center; }
+#monRules table.rules td:nth-child(n+2) { text-align: left; }
+details.counts { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+details.counts summary { cursor: pointer; color: var(--accent); }

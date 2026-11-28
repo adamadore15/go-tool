@@ -52,6 +52,9 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 ## Save shape (`data/go-tool.json`)
 `{ version, savedAt, settings: { variants: {normal, shiny, …}, cats: {base, regional, form, costume} }, owned: { <entryId>: { <variant>: 1 | 'na' } }, mons: [ …logged Pokémon, fields documented at the top of pokemon.js ] }`
 Save `version: 2` reset the box choices to the functional kinds; older ticks in `owned` are kept.
+Which boxes count (`catalog.js applies`): the kind must exist for the Pokémon → per-species choice
+(`settings.species[dex][kind] = 'on'|'off'`, set on the species page) → Settings (`variants[kind]` on, and if
+`finalOnly[kind]` the entry must be fully evolved, `fe` in dex.js = no further evolution in `evolutionBranch`).
 A box is "have" if ticked (`owned`) or any logged Pokémon of that entry matches the variant (`VARIANTS[].match`).
 
 ## Working with Lee

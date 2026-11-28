@@ -100,7 +100,7 @@ window.MonPage = (function () {
     const kinds = Catalog.VARIANTS.filter((v) => Catalog.exists(e, v));
     document.getElementById('monRules').innerHTML = `<table class="rules">${kinds.map((v) => {
       const def = Catalog.byDefault(e, v) ? 'counts' : 'doesn\u2019t count';
-      return `<tr><td>${v.label}</td><td><select data-rule="${v.key}">
+      return `<tr><td>${Catalog.kindIcon(v, 'sm')}${v.label}</td><td><select data-rule="${v.key}">
         ${opt('', `Same as Settings (${def})`, !sp[v.key])}${opt('on', 'Always count', sp[v.key] === 'on')}${opt('off', 'Don\u2019t count', sp[v.key] === 'off')}
       </select></td></tr>`;
     }).join('')}</table><p class="hint">Applies to all forms of ${esc(e.name)}.</p>`;

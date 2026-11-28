@@ -28,6 +28,7 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 | `store.js` | `Store`: the save, localStorage + folder file |
 | `catalog.js` | the Catalog view; exposes `window.Catalog` (DEX, BYID, VARIANTS, iconSrc, formsOf, changed) |
 | `pokemon.js` | `MonPage`: species page + log form for individual Pokémon; CP/level maths (`cpOf`, `levelsFor`) |
+| `pvp.js` | `PvP`: league caps (`LEAGUES`: Great 1,500 / Ultra 2,500), `maxCP(e)` (15/15/15 at level 50), `rank(e, iv, cap)` = IV rank by stat product at the highest level ≤50 under the cap, of 4,096 spreads (cached per species+cap) |
 | `moves.js` | **generated** `GOMOVES` (`{n, t, f, pve:[power, energy, ms], pvp:[power, energy, turns]}`) + `GOCPM` (CP multiplier per whole level) |
 | `tools/build_dex.py` | rebuilds `dex.js` from the game master |
 | `sprites/` | **generated** GO icons, 96px WebP: `{id}.webp`, `{id}.s.webp` (shiny), `index.js` (`window.GOSPRITES = {id: flags}`, n/s = normal/shiny, f/g = female normal/shiny `{id}.f[.s].webp`; `GOSPRITES_GMAX = {dex: 'ns'}` for `gmax-{dex}.webp`; the G-Max box only shows for those species). Entries without their own icon show their species' main icon. |
@@ -52,6 +53,15 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 - Catalog boxes sit in fixed columns (one per active kind); a kind that doesn't apply leaves an invisible gap.
 - Not in the game master: shiny availability, raid bosses, events. Lee greys out boxes that don't exist
   ("doesn't exist" mode, stored as `'na'`).
+
+## PvP leagues (2026-11-28)
+- Great League and Ultra League are extra Catalog columns (purple, `lg` cells) with their **own progress bar**; they are
+  not kinds. Variants `gl`/`ul` in `catalog.js`; `finalOnly` defaults on for both. The UL column only exists when the
+  species can go over 1,500 CP.
+- A league box fills from a logged Pokémon if the species can never pass that cap (max CP ≤ cap, e.g. Umbreon for UL),
+  or if the Pokémon is ticked for that league (`m.leagues` includes `'great'`/`'ultra'`) and its CP isn't over the cap.
+  So one Pokémon can fill its kind box and league boxes at once.
+- The log form shows each league's IV rank live once all three IVs are in; cards show badges like "GL #37".
 
 ## Save shape (`data/go-tool.json`)
 `{ version, savedAt, settings: { variants: {normal, shiny, …}, cats: {base, regional, form, costume} }, owned: { <entryId>: { <variant>: 1 | 'na' } }, mons: [ …logged Pokémon, fields documented at the top of pokemon.js ] }`

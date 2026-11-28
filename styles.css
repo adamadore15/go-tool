@@ -112,3 +112,12 @@ table.rules td:nth-child(n+2) { text-align: center; }
 details.counts { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
 details.counts summary { cursor: pointer; color: var(--accent); }
 .cell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cell.lg { border-color: #8e6fd8; }
+.cell.lg.have { background: #6b4fc4; border-color: #6b4fc4; color: #fff; }
+.progress.league { margin-top: -6px; }
+#lfill { height: 100%; width: 0; background: #6b4fc4; transition: width .2s; }
+.lg-gap { width: 8px; }
+.lg-box { display: flex; flex-direction: column; gap: 6px; }
+.lg-row { border: 1px solid var(--line); border-left: 3px solid #8e6fd8; border-radius: 8px; padding: 6px 10px; }
+.lg-row label.chk { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.tag.lg { border-color: #8e6fd8; color: #8e6fd8; }

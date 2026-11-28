@@ -8,9 +8,9 @@ window.Store = (function () {
     version: 2,
     savedAt: null,
     settings: {
-      variants: { normal: true, shadow: true, purified: true, dynamax: true, gmax: true, shiny: false, lucky: false },
+      variants: { normal: true, shadow: true, purified: true, dynamax: true, gmax: true, shiny: false, lucky: false, gl: true, ul: true },
       cats: { base: true, regional: true, form: false, costume: false },
-      finalOnly: {},  // kind -> true: only counts on fully evolved Pokémon
+      finalOnly: { gl: true, ul: true },  // kind -> true: only counts on fully evolved Pokémon
       species: {},    // dex number -> { kind: 'on' | 'off' }, per-species choice from the species page
     },
     // owned[entryId][variant] = 1 (have it, ticked by hand) or 'na' (doesn't exist in the game)
@@ -33,6 +33,8 @@ window.Store = (function () {
     if ((s.version || 1) >= 2) Object.assign(out.settings.variants, (s.settings || {}).variants || {});
     Object.assign(out.settings.cats, (s.settings || {}).cats || {});
     out.settings.finalOnly = (s.settings || {}).finalOnly || {};
+    // leagues (added 2026-11-28) start as "fully evolved only" so there's no GL box on every Caterpie
+    for (const k of ['gl', 'ul']) if (!(k in out.settings.finalOnly)) out.settings.finalOnly[k] = true;
     out.settings.species = (s.settings || {}).species || {};
     out.owned = s.owned || {};
     out.mons = s.mons || [];

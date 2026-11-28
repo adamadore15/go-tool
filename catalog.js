@@ -1,13 +1,15 @@
 // Catalog view: one row per species/form, one box per variant Lee cares about.
 (function () {
+  // match(m): does a logged Pokémon count toward this box?
   const VARIANTS = [
-    { key: 'normal', label: 'Normal' },
-    { key: 'shiny', label: 'Shiny' },
-    { key: 'shadow', label: 'Shadow', applies: (e) => e.shadow },
-    { key: 'purified', label: 'Purified', applies: (e) => e.shadow },
-    { key: 'lucky', label: 'Lucky' },
-    { key: 'mega', label: 'Mega', applies: (e) => e.mega },
-    { key: 'dynamax', label: 'Dynamax' },
+    { key: 'normal', label: 'Normal', match: (m) => !m.shiny && !m.align },
+    { key: 'shiny', label: 'Shiny', match: (m) => m.shiny },
+    { key: 'shadow', label: 'Shadow', applies: (e) => e.shadow, match: (m) => m.align === 'shadow' },
+    { key: 'purified', label: 'Purified', applies: (e) => e.shadow, match: (m) => m.align === 'purified' },
+    { key: 'lucky', label: 'Lucky', match: (m) => m.lucky },
+    { key: 'mega', label: 'Mega', applies: (e) => e.mega, match: (m) => m.mega > 0 },
+    { key: 'dynamax', label: 'Dynamax', match: (m) => m.max === 'dynamax' },
+    { key: 'gmax', label: 'G-Max', applies: (e) => !!(window.GOSPRITES_GMAX || {})[e.num], match: (m) => m.max === 'gmax' },
   ];
   const CATS = [
     { key: 'base', label: 'Main form of each Pokémon' },
@@ -21,6 +23,8 @@
   const DEX = window.GODEX.concat(X.add || []).filter((e) => !hidden.has(e.id))
     .map((e) => Object.assign({ form: '', cat: 'base', types: [], shadow: false, mega: false }, e, (X.fix || {})[e.id]));
   DEX.sort((a, b) => a.num - b.num);
+  const BYID = {};
+  DEX.forEach((e) => { BYID[e.id] = e; });
   const $ = (id) => document.getElementById(id);
   let naMode = false;
   let shown = PAGE;
@@ -40,21 +44,29 @@
     const own = SPR[e.id] ? e : null;
     const src = own || mainIcon[e.num];
     if (!src) return `<span class="ico none">#${e.num}</span>`;
-    const shiny = Store.get(e.id, 'shiny') === 1 && (SPR[src.id] || '').includes('s');
+    const shiny = state(e, VARIANTS[1]).have && (SPR[src.id] || '').includes('s');
     return `<img class="ico" loading="lazy" alt="" src="sprites/${encodeURIComponent(src.id)}${shiny ? '.s' : ''}.webp"${shiny ? ' title="Shiny"' : ''}>`;
   }
 
   function activeVariants() { const v = Store.settings().variants; return VARIANTS.filter((x) => v[x.key]); }
   function applies(e, v) { return !v.applies || v.applies(e); }
 
+  // a box is "have" when ticked by hand or when a logged Pokémon matches it
+  function monsOf(id) { return Store.mons().filter((m) => m.entry === id); }
+  function state(e, v) {
+    const manual = Store.get(e.id, v.key);
+    const count = monsOf(e.id).filter(v.match).length;
+    return { na: manual === 'na', count, have: manual === 1 || count > 0 };
+  }
+
   // a box counts toward completion if the variant applies and isn't marked "doesn't exist"
   function status(e) {
     let need = 0, have = 0;
     for (const v of activeVariants()) {
       if (!applies(e, v)) continue;
-      const s = Store.get(e.id, v.key);
-      if (s === 'na') continue;
-      need++; if (s === 1) have++;
+      const st = state(e, v);
+      if (st.na) continue;
+      need++; if (st.have) have++;
     }
     return { need, have, done: need > 0 && have === need };
   }
@@ -75,17 +87,18 @@
 
   function cellHTML(e, v) {
     if (!applies(e, v)) return '';
-    const s = Store.get(e.id, v.key);
-    const cls = s === 1 ? 'have' : s === 'na' ? 'na' : '';
-    return `<button class="cell ${cls}" data-id="${e.id}" data-v="${v.key}">${s === 1 ? '✓ ' : ''}${v.label}</button>`;
+    const st = state(e, v);
+    const cls = st.na ? 'na' : st.have ? 'have' : '';
+    const badge = st.count ? ` <span class="cnt">${st.count}</span>` : st.have ? '' : '';
+    return `<button class="cell ${cls}" data-id="${e.id}" data-v="${v.key}">${st.have && !st.na ? '✓ ' : ''}${v.label}${badge}</button>`;
   }
 
   function rowHTML(e) {
     const s = status(e);
     const tag = e.cls ? `<span class="tag">${e.cls === 'ultra_beast' ? 'Ultra Beast' : e.cls === 'mythic' ? 'Mythical' : 'Legendary'}</span>` : '';
     return `<div class="row-e ${s.done ? 'done' : ''}" data-row="${e.id}">
-      ${iconHTML(e)}<div class="who"><span class="num">#${String(e.num).padStart(4, '0')}</span><b>${e.name}</b>
-        ${e.form ? `<span class="form"> · ${e.form}</span>` : ''}${tag}</div>
+      <button class="open" data-open="${e.id}" title="See and log your ${e.name}">${iconHTML(e)}<div class="who"><span class="num">#${String(e.num).padStart(4, '0')}</span><b>${e.name}</b>
+        ${e.form ? `<span class="form"> · ${e.form}</span>` : ''}${tag}${monsOf(e.id).length ? `<span class="tag logged">${monsOf(e.id).length} logged</span>` : ''}</div></button>
       <div class="cells">${activeVariants().map((v) => cellHTML(e, v)).join('')}</div></div>`;
   }
 
@@ -109,15 +122,21 @@
     $('ptext').textContent = `${have.toLocaleString()} of ${need.toLocaleString()} boxes (${pct}%) · ${done.toLocaleString()} of ${total.toLocaleString()} entries complete`;
   }
 
+  function refreshRow(id) {
+    const e = BYID[id];
+    const row = document.querySelector(`[data-row="${CSS.escape(id)}"]`);
+    if (row && e) row.outerHTML = rowHTML(e);
+  }
+
   function onCell(btn) {
     const id = btn.dataset.id, v = btn.dataset.v;
     const cur = Store.get(id, v);
+    const e = BYID[id];
     if (naMode) Store.set(id, v, cur === 'na' ? null : 'na');
     else if (cur === 'na') return; // greyed out: only changeable in "doesn't exist" mode
+    else if (state(e, VARIANTS.find((x) => x.key === v)).count) { MonPage.open(e); return; } // filled by logged Pokémon
     else Store.set(id, v, cur === 1 ? null : 1);
-    const e = DEX.find((x) => x.id === id);
-    const row = document.querySelector(`[data-row="${CSS.escape(id)}"]`);
-    if (row) row.outerHTML = rowHTML(e);
+    refreshRow(id);
     progress();
   }
 
@@ -168,12 +187,30 @@
     else { chip.textContent = state === 'error' ? 'Folder lost: reconnect' : 'Saved in this browser only'; chip.className = 'chip'; $('connectBtn').hidden = false; }
   }
 
+  // shared with pokemon.js
+  const GMAX = window.GOSPRITES_GMAX || {};
+  function iconSrc(e, shiny, gmax) {
+    const g = gmax && GMAX[e.num];
+    if (g) return `sprites/gmax-${e.num}${shiny && g.includes('s') ? '.s' : ''}.webp`;
+    const src = SPR[e.id] ? e : mainIcon[e.num];
+    if (!src) return null;
+    return `sprites/${encodeURIComponent(src.id)}${shiny && (SPR[src.id] || '').includes('s') ? '.s' : ''}.webp`;
+  }
+  window.Catalog = {
+    DEX, BYID, VARIANTS, iconSrc,
+    formsOf: (num) => DEX.filter((e) => e.num === num),
+    changed: (ids) => { ids.forEach(refreshRow); progress(); },
+  };
+
   // ---- wiring ----
   function init() {
     const gens = [...new Set(DEX.map((e) => e.gen))].sort((a, b) => a - b);
     $('genFilter').innerHTML += gens.map((g) => `<option value="${g}">Gen ${g}</option>`).join('');
     ['search', 'genFilter', 'showFilter'].forEach((id) => $(id).addEventListener('input', () => render()));
-    $('list').addEventListener('click', (ev) => { const b = ev.target.closest('.cell'); if (b) onCell(b); });
+    $('list').addEventListener('click', (ev) => {
+      const b = ev.target.closest('.cell'); if (b) return onCell(b);
+      const o = ev.target.closest('[data-open]'); if (o) MonPage.open(BYID[o.dataset.open]);
+    });
     $('more').addEventListener('click', (ev) => { if (ev.target.id === 'moreBtn') { shown += PAGE * 2; render(true); } });
     const setNa = (on) => { naMode = on; $('naBanner').hidden = !on; $('naModeBtn').classList.toggle('on', on); };
     $('naModeBtn').addEventListener('click', () => setNa(!naMode));

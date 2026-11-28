@@ -42,7 +42,7 @@ jobs:
       - name: See if anything changed
         id: changes
         run: |
-          if [ -n "$(git status --porcelain -- dex.js sprites)" ]; then
+          if [ -n "$(git status --porcelain -- dex.js moves.js sprites)" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "Nothing new today."
@@ -57,6 +57,7 @@ jobs:
           delete-branch: true
           add-paths: |
             dex.js
+            moves.js
             sprites
           commit-message: Refresh Pokémon data
           title: New Pokémon GO data

@@ -8,11 +8,13 @@ window.Store = (function () {
     version: 1,
     savedAt: null,
     settings: {
-      variants: { normal: true, shiny: true, shadow: true, purified: true, dynamax: true, lucky: false, mega: false },
+      variants: { normal: true, shiny: true, shadow: true, purified: true, dynamax: true, gmax: true, lucky: false, mega: false },
       cats: { base: true, regional: true, form: false, costume: false },
     },
-    // owned[entryId][variant] = 1 (have it) or 'na' (doesn't exist in the game)
+    // owned[entryId][variant] = 1 (have it, ticked by hand) or 'na' (doesn't exist in the game)
     owned: {},
+    // individual Pokémon Lee has logged (see pokemon.js for the fields)
+    mons: [],
   });
 
   let save = DEFAULT();
@@ -28,6 +30,7 @@ window.Store = (function () {
     Object.assign(out.settings.variants, (s.settings || {}).variants || {});
     Object.assign(out.settings.cats, (s.settings || {}).cats || {});
     out.owned = s.owned || {};
+    out.mons = s.mons || [];
     return out;
   }
 
@@ -128,12 +131,23 @@ window.Store = (function () {
     changed();
   }
 
+  // ---- logged Pokémon ----
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  function mons() { return save.mons; }
+  function putMon(m) {
+    if (!m.uid) { m.uid = uid(); m.added = new Date().toISOString(); save.mons.push(m); }
+    else { const i = save.mons.findIndex((x) => x.uid === m.uid); if (i >= 0) save.mons[i] = m; else save.mons.push(m); }
+    changed();
+    return m;
+  }
+  function deleteMon(id) { save.mons = save.mons.filter((x) => x.uid !== id); changed(); }
+
   function exportJSON() { return JSON.stringify(save, null, 1); }
   function importJSON(text) { save = merge(null, JSON.parse(text)); changed(); emit('loaded', 'import'); }
 
   loadLocal();
   return {
-    get, set, connect, hasRemembered, on, exportJSON, importJSON,
+    get, set, mons, putMon, deleteMon, connect, hasRemembered, on, exportJSON, importJSON,
     settings: () => save.settings,
     settingsChanged: changed,
     isLive: () => live,

@@ -142,16 +142,16 @@ window.MonPage = (function () {
     const moves = (m.fast ? `<div class="mv-line">${mv(m.fast)}</div>` : '') + (charged.length ? `<div class="mv-line">${charged.map(mv).join('')}</div>` : '');
     const maxm = hasMaxMoves(e, kind) && m.maxMoves && m.maxMoves.some(Boolean)
       ? maxLine(e, kind, m) : '';
-    // card layout (grid): picture | name + CP, then league mark | level bar, then IV bars | moves and the rest
+    // card layout (grid): picture | name + CP, then Mega level | level bar + league mark, then IV bars | moves and the rest
     const pic = `<span class="ico-wrap${m.lucky ? ' lucky' : ''}">${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}${m.shiny ? '<img class="mark shiny-mark" src="img/kinds/shiny.webp" alt="Shiny" title="Shiny">' : ''}${m.lucky ? '<img class="mark lucky-mark" src="img/kinds/lucky.webp" alt="Lucky" title="Lucky">' : ''}</span>`;
     const main = mainLeague(e, m);
-    return `<button type="button" class="mon-card" data-uid="${m.uid}">${megaPips(e, m)}
+    return `<button type="button" class="mon-card" data-uid="${m.uid}">
       <span class="c-pic">${pic}</span>
       <div class="c-head">
-        <div><span class="kind k-${kind}">${KINDS[kind]}</span> ${m.bb ? '<img class="bb-ribbon" src="img/kinds/buddy.webp" alt="Best Buddy" title="Best Buddy">' : ''}<b>${esc(m.nick || e.name)}</b>${e.form ? ` <span class="form">${esc(e.form)}</span>` : ''}</div>
+        <div class="c-name"><span class="kind k-${kind}">${KINDS[kind]}</span> ${m.bb ? '<img class="bb-ribbon" src="img/kinds/buddy.webp" alt="Best Buddy" title="Best Buddy">' : ''}<b>${esc(m.nick || e.name)}</b>${e.form ? ` <span class="form">${esc(e.form)}</span>` : ''}</div>
         <div class="mon-stats">${m.cp ? `<b>CP ${m.cp}</b>` : ''}${iv ? `${m.cp ? ' · ' : ''}${pct}%` : ''}</div>
       </div>
-      <span class="c-lg">${main ? leagueMark(e, m, main) : ''}</span>
+      <span class="c-lg">${megaPips(e, m)}</span>
       <div class="c-bar">${levelBar(e, m, main)}</div>
       <span class="c-iv">${ivBars(m)}</span>
       <div class="c-rest">
@@ -241,14 +241,15 @@ window.MonPage = (function () {
     return capped.find((x) => !x.r.over) || capped[0] || (ticked.find((L) => L.cap === Infinity) ? { L: PvP.LEAGUES.find((L) => L.cap === Infinity), r: {} } : null);
   }
   function levelBar(e, m, main) {
-    if (m.level === '' || m.level == null) return main ? '<div class="lv-row"><span class="lv-txt">Add its level to see the bar</span></div>' : '';
+    const mark = main ? leagueMark(e, m, main) : '';
+    if (m.level === '' || m.level == null) return main ? `<div class="lv-row"><span class="lv-txt">Add its level to see the bar</span>${mark}</div>` : '';
     const lv = Number(m.level);
     let top = 50, cls = 'ml', what = 'max level';
     if (main && main.L.cap !== Infinity && main.r.need) { top = main.r.need; cls = BAR[main.L.tag]; what = `best for ${main.L.name}`; }
     const pct = Math.max(2, Math.min(100, (lv - 1) / Math.max(1, top - 1) * 100));
     const done = lv >= top;
     return `<div class="lv-row"><span class="lv-bar ${cls}${done ? ' full' : ''}" title="Level ${lv} of ${top} (${what})"><i style="width:${pct}%"></i></span>
-      <span class="lv-txt">Lv <b>${lv}</b> / ${top}${done ? ' ✓' : ''}</span></div>`;
+      <span class="lv-txt">Lv <b>${lv}</b>/${top}${done ? ' ✓' : ''}</span>${mark}</div>`;
   }
   // IV bars like the game's appraisal: Attack / Defense / HP out of 15, in three segments of 5; a 15 turns red
   function ivBars(m) {

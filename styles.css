@@ -291,3 +291,14 @@ details.counts summary { cursor: pointer; color: var(--accent); }
 .mon-card { align-content: start; }
 .tanks { gap: 2px; } .tanks i { width: 12px; height: 10px; }
 .mx-row { gap: 6px; }
+/* 2026-11-29 v2: Mega pips under the picture, league mark at the right end of the level bar row, name on one line */
+.mon-card:has(.mega-pips) .c-head { padding-right: 0; }
+.c-lg { justify-self: center; }
+.c-lg .mega-pips { position: static; }
+.c-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c-bar .lv-row { gap: 6px; }
+.c-bar .lv-txt { font-size: 11px; }
+.c-bar .lg-mark { display: flex; align-items: center; gap: 3px; height: 18px; flex: none; }
+.c-bar .lg-mark img { width: 18px; height: 18px; }
+.mon-card { grid-template-areas: "pic head" "pic bar" "lg rest" "iv rest"; grid-template-rows: auto auto auto 1fr; }
+.c-pic { align-self: center; }

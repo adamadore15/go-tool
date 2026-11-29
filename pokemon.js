@@ -142,7 +142,7 @@ window.MonPage = (function () {
     const moves = (m.fast ? `<div class="mv-line">${mv(m.fast)}</div>` : '') + (charged.length ? `<div class="mv-line">${charged.map(mv).join('')}</div>` : '');
     const maxm = hasMaxMoves(e, kind) && m.maxMoves && m.maxMoves.some(Boolean)
       ? maxLine(e, kind, m) : '';
-    // card layout (grid): picture | name + CP, then Mega level | level bar + league mark, then IV bars | moves and the rest
+    // card layout (grid): picture | name + CP, then IV bars | league mark + level bar, then Mega level | moves and the rest
     const pic = `<span class="ico-wrap${m.lucky ? ' lucky' : ''}">${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}${m.shiny ? '<img class="mark shiny-mark" src="img/kinds/shiny.webp" alt="Shiny" title="Shiny">' : ''}${m.lucky ? '<img class="mark lucky-mark" src="img/kinds/lucky.webp" alt="Lucky" title="Lucky">' : ''}</span>`;
     const main = mainLeague(e, m);
     return `<button type="button" class="mon-card" data-uid="${m.uid}">
@@ -151,9 +151,9 @@ window.MonPage = (function () {
         <div class="c-name"><span class="kind k-${kind}">${KINDS[kind]}</span> ${m.bb ? '<img class="bb-ribbon" src="img/kinds/buddy.webp" alt="Best Buddy" title="Best Buddy">' : ''}<b>${esc(m.nick || e.name)}</b>${e.form ? ` <span class="form">${esc(e.form)}</span>` : ''}</div>
         <div class="mon-stats">${m.cp ? `<b>CP ${m.cp}</b>` : ''}${iv ? `${m.cp ? ' · ' : ''}${pct}%` : ''}</div>
       </div>
-      <span class="c-lg">${megaPips(e, m)}</span>
+      <span class="c-lg">${ivBars(m)}</span>
       <div class="c-bar">${levelBar(e, m, main)}</div>
-      <span class="c-iv">${ivBars(m)}</span>
+      <span class="c-iv">${megaPips(e, m)}</span>
       <div class="c-rest">
         ${moves ? `<div class="hint moves">${moves}</div>` : ''}
         ${maxm}
@@ -242,14 +242,14 @@ window.MonPage = (function () {
   }
   function levelBar(e, m, main) {
     const mark = main ? leagueMark(e, m, main) : '';
-    if (m.level === '' || m.level == null) return main ? `<div class="lv-row"><span class="lv-txt">Add its level to see the bar</span>${mark}</div>` : '';
+    if (m.level === '' || m.level == null) return main ? `<div class="lv-row">${mark}<span class="lv-txt">Add its level to see the bar</span></div>` : '';
     const lv = Number(m.level);
     let top = 50, cls = 'ml', what = 'max level';
     if (main && main.L.cap !== Infinity && main.r.need) { top = main.r.need; cls = BAR[main.L.tag]; what = `best for ${main.L.name}`; }
     const pct = Math.max(2, Math.min(100, (lv - 1) / Math.max(1, top - 1) * 100));
     const done = lv >= top;
-    return `<div class="lv-row"><span class="lv-bar ${cls}${done ? ' full' : ''}" title="Level ${lv} of ${top} (${what})"><i style="width:${pct}%"></i></span>
-      <span class="lv-txt">Lv <b>${lv}</b>/${top}${done ? ' ✓' : ''}</span>${mark}</div>`;
+    return `<div class="lv-row">${mark}<span class="lv-bar ${cls}${done ? ' full' : ''}" title="Level ${lv} of ${top} (${what})"><i style="width:${pct}%"></i></span>
+      <span class="lv-txt">Lv <b>${lv}</b>/${top}${done ? ' ✓' : ''}</span></div>`;
   }
   // IV bars like the game's appraisal: Attack / Defense / HP out of 15, in three segments of 5; a 15 turns red
   function ivBars(m) {
@@ -261,11 +261,11 @@ window.MonPage = (function () {
     }).join('')}</span>`;
   }
 
-  // The card's league mark, in line with the level bar: rank pill, then the league's icon (no rank for LC / ML)
+  // The card's league mark, at the start of the level bar: the league's icon, then its rank pill (no rank for LC / ML)
   function leagueMark(e, m, { L, r }) {
     const over = !!(r && r.over), rk = !over && !L.noRank ? leagueRank(e, m, L, m.bb) : null;
     const tip = `${L.name}${over ? ': CP is over the cap' : rk ? `: IV rank #${rk.rank} of 4,096` : ''}`;
-    return `<span class="lg-mark ${L.tag}${over ? ' over' : ''}" title="${tip}">${over ? '<b>!</b>' : rk ? `<b>#${rk.rank}</b>` : ''}<img src="img/gbl/${L.tag}.webp" alt="${L.short}"></span>`;
+    return `<span class="lg-mark ${L.tag}${over ? ' over' : ''}" title="${tip}"><img src="img/gbl/${L.tag}.webp" alt="${L.short}">${over ? '<b>!</b>' : rk ? `<b>#${rk.rank}</b>` : ''}</span>`;
   }
 
   // ---- the log form ----

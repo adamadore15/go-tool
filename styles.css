@@ -302,3 +302,7 @@ details.counts summary { cursor: pointer; color: var(--accent); }
 .c-bar .lg-mark img { width: 18px; height: 18px; }
 .mon-card { grid-template-areas: "pic head" "pic bar" "lg rest" "iv rest"; grid-template-rows: auto auto auto 1fr; }
 .c-pic { align-self: center; }
+/* 2026-11-29 v3: IV bars under the picture, Mega pips under them */
+.c-lg { justify-self: stretch; align-self: start; }
+.c-iv { justify-self: center; margin-top: 4px; }
+.c-iv .mega-pips { position: static; }

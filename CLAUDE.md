@@ -71,7 +71,9 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 - **Little Cup** (`lc`, 500 CP, min 475) comes after Ultra League. Only Pokémon that haven't evolved and still can:
   `fs` (first stage, no `parentPokemonId`, from `build_dex.py`) and `fe === false` (`PvP.allowed`). So Pikachu (from Pichu)
   and Ivysaur are out. It ignores "fully evolved only". **No IV rank for Little Cup** (Lee's call, `noRank`).
-- The log form shows each league's IV rank live once all three IVs are in; cards show badges like "GL #37".
+- The log form shows each league's IV rank live once all three IVs are in. Since 2026-11-29 a Pokémon is kept for **one** league
+  (radio buttons, `m.leagues` holds at most one; older saves with several keep the lowest-cap one it's under on next edit).
+  Cards show that league's icon with a rank pill next to the level bar, which follows the same league (`mainLeague`).
 - **Best Buddy** (`m.bb`, Looks): ranked among level-51 spreads (`PvP.rank(..., bb)`), with the level-50 rank shown beside it;
   its auto-count uses the level-51 max CP. The level reading also tries the CP as a buddy-boosted one (`levelOptions`).
   Optional "Best Buddy" box in Settings (extra, off by default).

@@ -6,7 +6,7 @@
 //   nick, gender: 'm'|'f'|'', shiny, lucky, bb (Best Buddy)    <- looks
 //   cp, iv: [atk, def, hp], level (its own level; a Best Buddy shows +1 while it's your buddy), fast, charged: [move, move|''],
 //   mega: 0..4 (none/Base/High/Max/Super Max), maxMoves: [attack, guard, spirit]  <- growth
-//   leagues: ['great'|'ultra'|'little'|'master'] (PvP teams it is for: its GBL roster; a species that can't pass the cap
+//   leagues: ['great'|'ultra'|'little'|'master'] (the one PvP league it is for, since 2026-11-29 one at most: its GBL roster; a species that can't pass the cap
 //            fills its Catalog league box on its own, but only ticked ones go on the roster),
 //   tags: [..], notes }
 window.MonPage = (function () {
@@ -142,12 +142,19 @@ window.MonPage = (function () {
     const moves = (m.fast ? `<div class="mv-line">${mv(m.fast)}</div>` : '') + (charged.length ? `<div class="mv-line">${charged.map(mv).join('')}</div>` : '');
     const maxm = hasMaxMoves(e, kind) && m.maxMoves && m.maxMoves.some(Boolean)
       ? maxLine(e, kind, m) : '';
+    // card layout (grid): picture | name + CP, then league mark | level bar, then IV bars | moves and the rest
+    const pic = `<span class="ico-wrap${m.lucky ? ' lucky' : ''}">${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}${m.shiny ? '<img class="mark shiny-mark" src="img/kinds/shiny.webp" alt="Shiny" title="Shiny">' : ''}${m.lucky ? '<img class="mark lucky-mark" src="img/kinds/lucky.webp" alt="Lucky" title="Lucky">' : ''}</span>`;
+    const main = mainLeague(e, m);
     return `<button type="button" class="mon-card" data-uid="${m.uid}">${megaPips(e, m)}
-      <span class="mon-side"><span class="ico-wrap${m.lucky ? ' lucky' : ''}">${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}${m.shiny ? '<img class="mark shiny-mark" src="img/kinds/shiny.webp" alt="Shiny" title="Shiny">' : ''}${m.lucky ? '<img class="mark lucky-mark" src="img/kinds/lucky.webp" alt="Lucky" title="Lucky">' : ''}</span></span>
-      <div class="mon-body">
+      <span class="c-pic">${pic}</span>
+      <div class="c-head">
         <div><span class="kind k-${kind}">${KINDS[kind]}</span> ${m.bb ? '<img class="bb-ribbon" src="img/kinds/buddy.webp" alt="Best Buddy" title="Best Buddy">' : ''}<b>${esc(m.nick || e.name)}</b>${e.form ? ` <span class="form">${esc(e.form)}</span>` : ''}</div>
-        <div class="mon-stats">${m.cp ? `<b>CP ${m.cp}</b>` : ''}${iv ? `${m.cp ? ' · ' : ''}${pct}% (${iv.join('/')})` : ''}</div>
-        ${levelBar(e, m)}
+        <div class="mon-stats">${m.cp ? `<b>CP ${m.cp}</b>` : ''}${iv ? `${m.cp ? ' · ' : ''}${pct}%` : ''}</div>
+      </div>
+      <span class="c-lg">${main ? leagueMark(e, m, main) : ''}</span>
+      <div class="c-bar">${levelBar(e, m, main)}</div>
+      <span class="c-iv">${ivBars(m)}</span>
+      <div class="c-rest">
         ${moves ? `<div class="hint moves">${moves}</div>` : ''}
         ${maxm}
         ${badges.length + tags.length ? `<div class="badges">${badges.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}${tags.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}</div>` : ''}
@@ -182,20 +189,20 @@ window.MonPage = (function () {
       const over = m.cp !== '' && m.cp != null && Number(m.cp) > L.cap;
       const r = leagueRank(e, m, L, m.bb), r0 = m.bb ? leagueRank(e, m, L) : null;
       const lines = [];
-      if (L.noColumn) lines.push(`Tick it to put it on your ${L.name} roster.`);
-      else if (!fits) lines.push(`Max CP ${fmt(top)} is low for ${L.name}, so it has no box unless you tick this.`);
-      if (auto) lines.push(`Can never go over ${fmt(L.cap)} CP (max ${fmt(top)}), so its ${L.name} box fills on its own. Tick it to put it on your roster.`);
+      if (L.noColumn) lines.push(`Pick it to put it on your ${L.name} roster.`);
+      else if (!fits) lines.push(`Max CP ${fmt(top)} is low for ${L.name}, so it has no box unless you pick it.`);
+      if (auto) lines.push(`Can never go over ${fmt(L.cap)} CP (max ${fmt(top)}), so its ${L.name} box fills on its own. Pick it to put it on your roster.`);
       else if (over) lines.push(`<span class="ev-miss">CP ${fmt(Number(m.cp))} is over the ${fmt(L.cap)} cap, so it won't count here.</span>`);
-      if (L.noRank && !over && !L.noColumn) lines.push(`Tick it if you're keeping it for ${L.name} (${fmt(L.cap)} CP).`);
+      if (L.noRank && !over && !L.noColumn) lines.push(`Pick it if you're keeping it for ${L.name} (${fmt(L.cap)} CP).`);
       if (on && !over) { const rd = PvP.ready(e, m, L);
         lines.push(rd.ok ? '<span class="ev-ok">Battle-ready.</span>' : rd.ok === false ? `Not battle-ready yet: ${rd.why}.` : `Battle-ready? ${rd.why[0].toUpperCase() + rd.why.slice(1)}.`); }
       if (!L.noRank) lines.push(r ? `IV rank <b>${fmt(r.rank)}</b> of ${fmt(r.of)}${m.bb ? ' as Best Buddy' : ''} (${r.pct}% of the best), best at level ${r.level} / CP ${fmt(r.cp)}.`
         + (r0 ? ` Without the buddy boost: rank ${fmt(r0.rank)} (${r0.pct}%).` : '')
         : ivOk(m) ? 'These IVs can’t get under the cap at any level.' : 'Enter all three IVs to see its rank.');
-      return `<div class="lg-row">
-        ${`<label class="chk"><input type="checkbox" name="lg_${L.tag}"${on ? ' checked' : ''}> <b>${L.name}</b></label>`}
+      return `<div class="lg-row${on ? ' on' : ''}">
+        ${`<label class="chk"><input type="radio" name="lg" value="${L.tag}"${on ? ' checked' : ''}> <b>${L.name}</b></label>`}
         <div class="hint">${lines.join(' ')}</div></div>`;
-    }).join('');
+    }).join('') + `<div class="lg-row"><label class="chk"><input type="radio" name="lg" value=""${(m.leagues || []).length ? '' : ' checked'}> <b>None</b></label></div>`;
   }
   // short card badges: "GL #37" for the leagues it's for (or counts for on its own)
   // Max moves, in a Dynamax-coloured box (Max Battles only): each with its icon and 3 "energy tank" segments for its level
@@ -233,19 +240,24 @@ window.MonPage = (function () {
       .map((L) => ({ L, r: PvP.ready(e, m, L) }));
     return capped.find((x) => !x.r.over) || capped[0] || (ticked.find((L) => L.cap === Infinity) ? { L: PvP.LEAGUES.find((L) => L.cap === Infinity), r: {} } : null);
   }
-  function levelBar(e, m) {
-    const main = mainLeague(e, m);
-    const hasLv = !(m.level === '' || m.level == null);
-    if (!hasLv && !main) return '';
-    const mark = main ? leagueMark(e, m, main) : '';
-    if (!hasLv) return `<div class="lv-row"><span class="lg-slot">${mark}</span><span class="lv-txt">Add its level to see the bar</span></div>`;
+  function levelBar(e, m, main) {
+    if (m.level === '' || m.level == null) return main ? '<div class="lv-row"><span class="lv-txt">Add its level to see the bar</span></div>' : '';
     const lv = Number(m.level);
     let top = 50, cls = 'ml', what = 'max level';
     if (main && main.L.cap !== Infinity && main.r.need) { top = main.r.need; cls = BAR[main.L.tag]; what = `best for ${main.L.name}`; }
     const pct = Math.max(2, Math.min(100, (lv - 1) / Math.max(1, top - 1) * 100));
     const done = lv >= top;
-    return `<div class="lv-row"><span class="lg-slot">${mark}</span><span class="lv-bar ${cls}${done ? ' full' : ''}" title="Level ${lv} of ${top} (${what})"><i style="width:${pct}%"></i></span>
+    return `<div class="lv-row"><span class="lv-bar ${cls}${done ? ' full' : ''}" title="Level ${lv} of ${top} (${what})"><i style="width:${pct}%"></i></span>
       <span class="lv-txt">Lv <b>${lv}</b> / ${top}${done ? ' ✓' : ''}</span></div>`;
+  }
+  // IV bars like the game's appraisal: Attack / Defense / HP out of 15, in three segments of 5; a 15 turns red
+  function ivBars(m) {
+    if (!m.iv || !m.iv.some((x) => x !== '' && x != null)) return '';
+    return `<span class="iv-bars">${['Atk', 'Def', 'HP'].map((n, i) => {
+      const v = m.iv[i] === '' || m.iv[i] == null ? null : Number(m.iv[i]);
+      return `<span class="iv-row" title="${['Attack', 'Defense', 'HP'][i]} IV: ${v == null ? 'not entered' : v + ' of 15'}"><span class="iv-n">${n}</span>
+        <span class="iv-bar${v === 15 ? ' max' : ''}"><i style="width:${v == null ? 0 : v / 15 * 100}%"></i></span><b>${v == null ? '–' : v}</b></span>`;
+    }).join('')}</span>`;
   }
 
   // The card's league mark, in line with the level bar: rank pill, then the league's icon (no rank for LC / ML)
@@ -268,6 +280,7 @@ window.MonPage = (function () {
     const isNew = !m;
     m = m ? JSON.parse(JSON.stringify(m)) : { entry: current.id, kind: 'regular', iv: ['', '', ''], charged: ['', ''], maxMoves: [0, 0, 0], leagues: [], tags: [] };
     m.kind = Catalog.kindOf(m); delete m.align; delete m.max;
+    if ((m.leagues || []).length > 1) { const ml = mainLeague(Catalog.BYID[m.entry] || current, m); m.leagues = ml ? [ml.L.tag] : []; } // older saves could tick several
     const origEntry = m.entry;
     const f = document.getElementById('editForm');
     const forms = Catalog.formsOf(current.num);
@@ -303,7 +316,7 @@ window.MonPage = (function () {
           <label><span>Charged move <span class="mv-t" data-for="c0">${mvType(m.charged[0])}</span></span><select name="c0">${moveOpts(e.cm || [], e.ecm || [], m.charged[0], '—')}</select></label>
           <label><span>Second charged move <span class="mv-t" data-for="c1">${mvType(m.charged[1])}</span></span><select name="c1">${moveOpts(e.cm || [], e.ecm || [], m.charged[1], 'Not unlocked')}</select></label>
         </div>
-        <h3>PvP leagues <span class="hint">(tick the ones you're keeping it for)</span></h3>
+        <h3>PvP league <span class="hint">(pick the one you're keeping it for)</span></h3>
         <div class="lg-box" id="lgBox">${leagueHTML(e, m)}</div>
         <div class="grid four">
           ${e.mega ? `<label>${tempLabel(e)} level<select name="mega">${MEGA.slice(0, e.sm ? 5 : 4).map((x, i) => opt(i, x || 'None yet', Number(m.mega) === i)).join('')}</select></label>` : ''}
@@ -337,7 +350,7 @@ window.MonPage = (function () {
       m.fast = g('fast'); m.charged = [g('c0'), g('c1')];
       m.maxMoves = [0, 1, 2].map((i) => Number(g('mm' + i) || 0));
       m.mega = Number(g('mega') || 0);
-      m.leagues = PvP.LEAGUES.map((L) => L.tag).filter((t) => fd.has('lg_' + t));
+      m.leagues = fd.get('lg') ? [fd.get('lg')] : [];   // one league per Pokémon (Lee, 2026-11-29)
       m.tags = g('tags').split(',').map((t) => t.trim()).filter(Boolean);
       m.notes = g('notes');
     };
@@ -354,7 +367,7 @@ window.MonPage = (function () {
       if (mt) mt.innerHTML = mvType(ev.target.value);
       const mx = document.getElementById('maxName');
       if (mx && ev.target.name === 'fast') mx.innerHTML = maxName(Catalog.BYID[m.entry] || current, m);
-      if (ev.target.name === 'level' || ev.target.name.startsWith('lg_')) {
+      if (ev.target.name === 'level' || ev.target.name === 'lg') {
         document.getElementById('lgBox').innerHTML = leagueHTML(Catalog.BYID[m.entry] || current, m);
       }
       if (['cp', 'iv0', 'iv1', 'iv2', 'bb'].includes(ev.target.name)) {

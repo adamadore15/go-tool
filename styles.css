@@ -259,3 +259,9 @@ details.counts summary { cursor: pointer; color: var(--accent); }
 .lg-mark.over img { filter: grayscale(1); opacity: .5; } .lg-mark.over b { background: #c0392b; }
 .lg-mark.great b { background: #3d8bfd; } .lg-mark.ultra b { background: #f2c230; color: #2a2100; } .lg-mark.little b { background: #3fbf6a; }
 .lg-mark.over b { background: #c0392b; color: #fff; }
+/* smaller league icon with the rank pill beside it (Lee, 2026-11-29) */
+.mon-side { width: 62px; }
+.lg-marks { align-items: flex-start; gap: 5px; }
+.lg-mark { display: flex; align-items: center; gap: 3px; width: auto; height: 18px; }
+.lg-mark img { width: 18px; height: 18px; }
+.lg-mark b { position: static; transform: none; box-shadow: none; padding: 0 4px; }

@@ -241,3 +241,12 @@ details.counts summary { cursor: pointer; color: var(--accent); }
 .tanks { display: flex; gap: 3px; flex: none; }
 .tanks i { width: 16px; height: 11px; transform: skewX(-20deg); border: 1px solid #c03a7c; background: rgba(0,0,0,.35); border-radius: 1px; }
 .tanks i.on { background: linear-gradient(#ff8fcb, #d9338a); border-color: #ff9fd2; box-shadow: 0 0 5px rgba(255,90,170,.6); }
+/* Mega / Primal level pips, top right of a logged Pokémon's card */
+.mon-card { position: relative; }
+.mega-pips { position: absolute; top: 8px; right: 10px; display: flex; gap: 3px; }
+.mega-pips i { width: 20px; height: 20px; border-radius: 50%; background: #5a5d66; display: grid; place-items: center; }
+.mega-pips i img { width: 13px; height: 13px; opacity: .75; }
+.mega-pips i.on { background: #e84a85; } .mega-pips i.on img { opacity: 1; }
+.mega-pips.primal-alpha i.on { background: #2f7fe0; }
+.mega-pips.primal-omega i.on { background: #e0462f; }
+.mega-pips i.cur { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px #f5a623; }

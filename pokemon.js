@@ -134,7 +134,6 @@ window.MonPage = (function () {
     const pct = iv ? Math.round((iv[0] + iv[1] + iv[2]) / 45 * 100) : null;
     const badges = [
       m.gender === 'm' && '♂', m.gender === 'f' && '♀',
-      m.mega && `${tempLabel(e)} ${MEGA[m.mega]}`,
     ].filter(Boolean);
     const lg = leagueBadges(e, m);
     const tags = (m.tags || []).map((t) => '#' + t);
@@ -144,7 +143,7 @@ window.MonPage = (function () {
     const moves = (m.fast ? `<div class="mv-line">${mv(m.fast)}</div>` : '') + (charged.length ? `<div class="mv-line">${charged.map(mv).join('')}</div>` : '');
     const maxm = hasMaxMoves(e, kind) && m.maxMoves && m.maxMoves.some(Boolean)
       ? maxLine(e, kind, m) : '';
-    return `<button type="button" class="mon-card" data-uid="${m.uid}">
+    return `<button type="button" class="mon-card" data-uid="${m.uid}">${megaPips(e, m)}
       <span class="ico-wrap${m.lucky ? ' lucky' : ''}">${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}${m.shiny ? '<img class="mark shiny-mark" src="img/kinds/shiny.webp" alt="Shiny" title="Shiny">' : ''}${m.lucky ? '<img class="mark lucky-mark" src="img/kinds/lucky.webp" alt="Lucky" title="Lucky">' : ''}</span>
       <div class="mon-body">
         <div><span class="kind k-${kind}">${KINDS[kind]}</span> ${m.bb ? '<img class="bb-ribbon" src="img/kinds/buddy.webp" alt="Best Buddy" title="Best Buddy">' : ''}<b>${esc(m.nick || e.name)}</b>${e.form ? ` <span class="form">${esc(e.form)}</span>` : ''}</div>
@@ -210,6 +209,17 @@ window.MonPage = (function () {
       ${row(a ? Catalog.typeIcon(a.t) : img('dynamax'), a ? a.n : 'Max Attack', Number(m.maxMoves[0]) || 0)}
       ${row(img('max-guard'), 'Max Guard', Number(m.maxMoves[1]) || 0)}
       ${row(img('max-spirit'), 'Max Spirit', Number(m.maxMoves[2]) || 0)}</div>`;
+  }
+
+  // Mega / Primal level as a row of pips in the card's top-right corner (3, or 4 for Super Max species), filled up to
+  // its level, the current one ringed. Kyogre shows the Primal Alpha symbol, Groudon Primal Omega.
+  function megaPips(e, m) {
+    if (!e.mega) return '';
+    const n = e.sm ? 4 : 3, lv = Number(m.mega) || 0;
+    const sym = e.primal ? (e.num === 382 ? 'primal-alpha' : 'primal-omega') : 'mega';
+    const tip = `${tempLabel(e)} level: ${lv ? MEGA[lv] : 'not yet'}`;
+    return `<span class="mega-pips ${sym}" title="${tip}">${Array.from({ length: n }, (_, i) =>
+      `<i class="${i < lv ? 'on' : ''}${i + 1 === lv ? ' cur' : ''}"><img src="img/kinds/${sym}.webp" alt=""></i>`).join('')}</span>`;
   }
 
   // Level bar under the CP: how far along it is toward its top level, like the CP arc in the game.

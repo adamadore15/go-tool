@@ -265,3 +265,7 @@ details.counts summary { cursor: pointer; color: var(--accent); }
 .lg-mark { display: flex; align-items: center; gap: 3px; width: auto; height: 18px; }
 .lg-mark img { width: 18px; height: 18px; }
 .lg-mark b { position: static; transform: none; box-shadow: none; padding: 0 4px; }
+/* one league mark per card, in the picture's column, in line with the level bar: rank pill then icon */
+.lg-slot { flex: none; width: 62px; margin-left: -72px; margin-right: 2px; display: flex; justify-content: flex-end; }
+.lv-row .lg-mark { display: flex; align-items: center; gap: 3px; height: 18px; }
+.lv-row .lg-mark img { width: 18px; height: 18px; }

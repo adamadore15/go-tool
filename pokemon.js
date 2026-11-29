@@ -135,7 +135,6 @@ window.MonPage = (function () {
     const badges = [
       m.gender === 'm' && '♂', m.gender === 'f' && '♀',
     ].filter(Boolean);
-    const lg = leagueBadges(e, m);
     const tags = (m.tags || []).map((t) => '#' + t);
     // fast move on its own line, the charged move(s) on the next
     const mv = (id) => `<span class="move">${Catalog.typeIcon(MOVES[id] && MOVES[id].t)}${esc(moveName(id))}</span>`;
@@ -144,7 +143,7 @@ window.MonPage = (function () {
     const maxm = hasMaxMoves(e, kind) && m.maxMoves && m.maxMoves.some(Boolean)
       ? maxLine(e, kind, m) : '';
     return `<button type="button" class="mon-card" data-uid="${m.uid}">${megaPips(e, m)}
-      <span class="mon-side"><span class="ico-wrap${m.lucky ? ' lucky' : ''}">${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}${m.shiny ? '<img class="mark shiny-mark" src="img/kinds/shiny.webp" alt="Shiny" title="Shiny">' : ''}${m.lucky ? '<img class="mark lucky-mark" src="img/kinds/lucky.webp" alt="Lucky" title="Lucky">' : ''}</span>${leagueMarks(lg)}</span>
+      <span class="mon-side"><span class="ico-wrap${m.lucky ? ' lucky' : ''}">${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}${m.shiny ? '<img class="mark shiny-mark" src="img/kinds/shiny.webp" alt="Shiny" title="Shiny">' : ''}${m.lucky ? '<img class="mark lucky-mark" src="img/kinds/lucky.webp" alt="Lucky" title="Lucky">' : ''}</span></span>
       <div class="mon-body">
         <div><span class="kind k-${kind}">${KINDS[kind]}</span> ${m.bb ? '<img class="bb-ribbon" src="img/kinds/buddy.webp" alt="Best Buddy" title="Best Buddy">' : ''}<b>${esc(m.nick || e.name)}</b>${e.form ? ` <span class="form">${esc(e.form)}</span>` : ''}</div>
         <div class="mon-stats">${m.cp ? `<b>CP ${m.cp}</b>` : ''}${iv ? `${m.cp ? ' · ' : ''}${pct}% (${iv.join('/')})` : ''}</div>
@@ -226,35 +225,34 @@ window.MonPage = (function () {
   // Ticked for a capped league (Little Cup, Great, Ultra): the top is the best level under that cap (the lowest cap if
   // several are ticked), coloured green / blue / yellow. Otherwise (or Master League) purple, up to level 50.
   const BAR = { little: 'lc', great: 'gl', ultra: 'ul' };
+  // The one league a card shows: the lowest-cap ticked league whose cap it's still under (else the lowest ticked one,
+  // marked over the cap), else Master League if ticked, else none. The level bar follows the same league.
+  function mainLeague(e, m) {
+    const ticked = PvP.LEAGUES.filter((L) => (m.leagues || []).includes(L.tag) && PvP.allowed(e, L));
+    const capped = ticked.filter((L) => L.cap !== Infinity).sort((a, b) => a.cap - b.cap)
+      .map((L) => ({ L, r: PvP.ready(e, m, L) }));
+    return capped.find((x) => !x.r.over) || capped[0] || (ticked.find((L) => L.cap === Infinity) ? { L: PvP.LEAGUES.find((L) => L.cap === Infinity), r: {} } : null);
+  }
   function levelBar(e, m) {
-    if (m.level === '' || m.level == null) return '';
+    const main = mainLeague(e, m);
+    const hasLv = !(m.level === '' || m.level == null);
+    if (!hasLv && !main) return '';
+    const mark = main ? leagueMark(e, m, main) : '';
+    if (!hasLv) return `<div class="lv-row"><span class="lg-slot">${mark}</span><span class="lv-txt">Add its level to see the bar</span></div>`;
     const lv = Number(m.level);
     let top = 50, cls = 'ml', what = 'max level';
-    const capped = PvP.LEAGUES.filter((L) => L.cap !== Infinity && (m.leagues || []).includes(L.tag) && PvP.allowed(e, L))
-      .sort((a, b) => a.cap - b.cap);
-    for (const L of capped) {
-      const r = PvP.ready(e, m, L);
-      if (r.need) { top = r.need; cls = BAR[L.tag]; what = `best for ${L.name}`; break; }
-    }
+    if (main && main.L.cap !== Infinity && main.r.need) { top = main.r.need; cls = BAR[main.L.tag]; what = `best for ${main.L.name}`; }
     const pct = Math.max(2, Math.min(100, (lv - 1) / Math.max(1, top - 1) * 100));
     const done = lv >= top;
-    return `<div class="lv-row" title="Level ${lv} of ${top} (${what})"><span class="lv-bar ${cls}${done ? ' full' : ''}"><i style="width:${pct}%"></i></span>
+    return `<div class="lv-row"><span class="lg-slot">${mark}</span><span class="lv-bar ${cls}${done ? ' full' : ''}" title="Level ${lv} of ${top} (${what})"><i style="width:${pct}%"></i></span>
       <span class="lv-txt">Lv <b>${lv}</b> / ${top}${done ? ' ✓' : ''}</span></div>`;
   }
 
-  function leagueBadges(e, m) {
-    return PvP.LEAGUES.filter((L) => PvP.allowed(e, L)).filter((L) => (m.leagues || []).includes(L.tag) || (!L.noColumn && PvP.fits(e, L) && PvP.maxCP(e, m.bb) <= L.cap))
-      .map((L) => { const r = leagueRank(e, m, L, m.bb);
-        const over = m.cp !== '' && m.cp != null && Number(m.cp) > L.cap;
-        return { L, over, rank: !over && r && !L.noRank ? r.rank : null }; });
-  }
-  // League marks under the Pokémon's picture: the league's icon with a small rank pill (none for Little Cup / Master League)
-  function leagueMarks(lg) {
-    if (!lg.length) return '';
-    return `<span class="lg-marks">${lg.map(({ L, over, rank }) => {
-      const tip = `${L.name}${over ? ': CP is over the cap' : rank ? `: IV rank #${rank} of 4,096` : ''}`;
-      return `<span class="lg-mark ${L.tag}${over ? ' over' : ''}" title="${tip}"><img src="img/gbl/${L.tag}.webp" alt="${L.short}">${over ? '<b>!</b>' : rank ? `<b>#${rank}</b>` : ''}</span>`;
-    }).join('')}</span>`;
+  // The card's league mark, in line with the level bar: rank pill, then the league's icon (no rank for LC / ML)
+  function leagueMark(e, m, { L, r }) {
+    const over = !!(r && r.over), rk = !over && !L.noRank ? leagueRank(e, m, L, m.bb) : null;
+    const tip = `${L.name}${over ? ': CP is over the cap' : rk ? `: IV rank #${rk.rank} of 4,096` : ''}`;
+    return `<span class="lg-mark ${L.tag}${over ? ' over' : ''}" title="${tip}">${over ? '<b>!</b>' : rk ? `<b>#${rk.rank}</b>` : ''}<img src="img/gbl/${L.tag}.webp" alt="${L.short}"></span>`;
   }
 
   // ---- the log form ----

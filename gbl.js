@@ -56,6 +56,19 @@ window.GBL = (function () {
     return out;
   }
 
+  // ---- pictures ----
+  const img = (name, cls, alt) => `<img class="${cls}" src="img/gbl/${name}.webp" alt="${esc(alt || '')}" loading="lazy">`;
+  function fmtIcon(f, cls) { return img(f.icon || (D.leagueIcons || {})[f.league] || 'great', cls || 'f-ico', f.name); }
+  // rank badge: Ace..Legend have their own; 1-20 use a shield (four tiers) with the number on it
+  function rankBadge(r, cls) {
+    r = Number(r);
+    if (!r) return '';
+    const m = MS.find((x) => x.rank === r);
+    if (m) return img((D.milestoneIcons || {})[m.name], 'r-ico ' + (cls || ''), m.name);
+    const tier = (D.rankIcons || [])[Math.min(3, Math.floor((r - 1) / 5))];
+    return `<span class="r-ico r-num ${cls || ''}" title="Rank ${r}">${img(tier, '', 'Rank ' + r)}<b>${r}</b></span>`;
+  }
+
   // ---- ranks ----
   const MS = D.milestones;
   function rankLabel(r) {
@@ -114,7 +127,7 @@ window.GBL = (function () {
   function chartSVG(st) {
     const pts = st.ratings;
     if (!pts.length) return '<p class="hint">Your rating chart starts once you add a rating (from rank 20).</p>';
-    const W = 720, H = 240, L = 46, R = 96, T = 16, B = 28;
+    const W = 720, H = 240, L = 46, R = 120, T = 34, B = 28;
     const vals = pts.map((p) => p.rating);
     const lo0 = Math.min(...vals), hi0 = Math.max(...vals);
     const next = MS.find((m) => m.rating > hi0);
@@ -124,13 +137,14 @@ window.GBL = (function () {
     const y = (v) => T + (hi - v) * (H - T - B) / (hi - lo);
     const lines = MS.filter((m) => m.rating >= lo && m.rating <= hi).map((m) =>
       `<line x1="${L}" x2="${W - R}" y1="${y(m.rating)}" y2="${y(m.rating)}" class="ms-line"/>
-       <text x="${W - R + 6}" y="${y(m.rating) + 4}" class="ms-label">${m.name} ${fmtN(m.rating)}</text>`).join('');
+       <image href="img/gbl/${(D.milestoneIcons || {})[m.name]}.webp" x="${W - R + 4}" y="${y(m.rating) - 11}" width="22" height="22"/>
+       <text x="${W - R + 30}" y="${y(m.rating) + 4}" class="ms-label">${m.name} ${fmtN(m.rating)}</text>`).join('');
     const ticks = [];
     for (let v = lo; v <= hi; v += (hi - lo > 800 ? 200 : 100)) ticks.push(`<text x="${L - 6}" y="${y(v) + 4}" class="ax" text-anchor="end">${fmtN(v)}</text>`);
     const path = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.rating).toFixed(1)}`).join(' ');
     const hits = MS.filter((m) => st.miles[m.name] && st.miles[m.name].rating != null).map((m) => {
       const i = pts.findIndex((p) => p.id === st.miles[m.name].id);
-      return i < 0 ? '' : `<circle cx="${x(i)}" cy="${y(pts[i].rating)}" r="7" class="ms-dot"/><text x="${x(i)}" y="${y(pts[i].rating) - 12}" class="ms-hit" text-anchor="middle">${m.name}!</text>`;
+      return i < 0 ? '' : `<image href="img/gbl/${(D.milestoneIcons || {})[m.name]}.webp" x="${x(i) - 13}" y="${y(pts[i].rating) - 40}" width="26" height="26"/><circle cx="${x(i)}" cy="${y(pts[i].rating)}" r="7" class="ms-dot"/>`;
     }).join('');
     const dots = pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.rating)}" r="3" class="pt"><title>${dayLabel(p.date)}: ${fmtN(p.rating)}</title></circle>`).join('');
     return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Rating over the season">
@@ -144,12 +158,12 @@ window.GBL = (function () {
     const st = stats(s), t = today();
     const live = formatsOn(s, t);
     const status = t < startOf(s) ? `Starts ${dayLabel(startOf(s))} at 1 PM PST (3 PM in Honduras).`
-      : t > endOf(s) ? `Ended ${dayLabel(endOf(s), true)}.` : `This week: ${live.map((k) => esc(fmt(s, k).name)).join(', ')}.`;
+      : t > endOf(s) ? `Ended ${dayLabel(endOf(s), true)}.` : `This week: ${live.map((k) => `<span class="f-line">${fmtIcon(fmt(s, k), 'f-ico sm')}${esc(fmt(s, k).name)}</span>`).join(' ')}`;
     const tile = (label, val, sub) => `<div class="tile"><div class="tile-v">${val}</div><div class="tile-l">${label}</div>${sub ? `<div class="hint">${sub}</div>` : ''}</div>`;
     const table = (rows, head) => rows.length ? `<table class="rules gbl-t"><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr>${rows.join('')}</table>` : '<p class="hint">Nothing yet.</p>';
     const rate = (o) => `${Math.round(o.wins / (o.sets * 5) * 1000) / 10}%`;
     const fRows = Object.entries(st.byFormat).sort((a, b) => b[1].sets - a[1].sets)
-      .map(([k, o]) => `<tr><td>${esc(fmt(s, k).name)}</td><td>${o.sets}</td><td>${o.wins}–${o.sets * 5 - o.wins}</td><td>${rate(o)}</td></tr>`);
+      .map(([k, o]) => `<tr><td>${fmtIcon(fmt(s, k), 'f-ico sm')}${esc(fmt(s, k).name)}</td><td>${o.sets}</td><td>${o.wins}–${o.sets * 5 - o.wins}</td><td>${rate(o)}</td></tr>`);
     const tRows = Object.entries(st.byTeam).sort((a, b) => b[1].sets - a[1].sets)
       .map(([k, o]) => `<tr><td>${esc(k)}</td><td>${o.sets}</td><td>${o.wins}–${o.sets * 5 - o.wins}</td><td>${rate(o)}</td></tr>`);
     const sets = setsOf(s).slice().reverse();
@@ -162,7 +176,7 @@ window.GBL = (function () {
         <div>${status}</div></div>
       </section>
       <section class="tiles">
-        ${tile('Rank now', st.lastRank ? rankLabel(st.lastRank) : '—')}
+        ${tile('Rank now', st.lastRank ? `<span class="tile-rank">${rankBadge(st.lastRank, 'big')}${rankLabel(st.lastRank)}</span>` : '—')}
         ${tile('Rating now', st.lastRating != null ? fmtN(st.lastRating) : '—', st.peak ? `Peak ${fmtN(st.peak)}` : '')}
         ${tile('Battles', fmtN(st.battles), `${st.sets} set${st.sets === 1 ? '' : 's'}`)}
         ${tile('Win rate', st.battles ? st.rate + '%' : '—', st.battles ? `${st.wins}–${st.battles - st.wins}` : '')}
@@ -170,8 +184,8 @@ window.GBL = (function () {
         ${tile('Best day', st.bestDay ? dayLabel(st.bestDay.date) : '—', st.bestDay ? `${st.bestDay.wins} wins in ${st.bestDay.sets} set${st.bestDay.sets === 1 ? '' : 's'}` : '')}
       </section>
       <section class="panel"><h3>Rating</h3>${chartSVG(st)}
-        <div class="miles">${MS.map((m) => `<span class="mile${st.miles[m.name] ? ' got' : ''}">${m.name} <span class="hint">${fmtN(m.rating)}</span>${st.miles[m.name] ? ` · ${dayLabel(st.miles[m.name].date)}` : ''}</span>`).join('')}</div></section>
-      <section class="panel"><h3>Rank progress</h3>${st.ranks.length ? `<div class="miles">${st.ranks.map((r) => `<span class="mile got">${rankLabel(r.rank)} · ${dayLabel(r.date)}</span>`).join('')}</div>` : '<p class="hint">Log a set with your rank to start.</p>'}</section>
+        <div class="miles">${MS.map((m) => `<span class="mile${st.miles[m.name] ? ' got' : ''}">${img((D.milestoneIcons || {})[m.name], 'm-ico', '')}${m.name} <span class="hint">${fmtN(m.rating)}</span>${st.miles[m.name] ? ` · ${dayLabel(st.miles[m.name].date)}` : ''}</span>`).join('')}</div></section>
+      <section class="panel"><h3>Rank progress</h3>${st.ranks.length ? `<div class="miles">${st.ranks.map((r) => `<span class="mile got">${rankBadge(r.rank, 'sm')}${rankLabel(r.rank)} · ${dayLabel(r.date)}</span>`).join('')}</div>` : '<p class="hint">Log a set with your rank to start.</p>'}</section>
       <section class="panel two">
         <div><h3>By format</h3>${table(fRows, ['Format', 'Sets', 'W–L', 'Win rate'])}</div>
         <div><h3>By team</h3>${table(tRows, ['Team', 'Sets', 'W–L', 'Win rate'])}</div>
@@ -179,12 +193,12 @@ window.GBL = (function () {
       <section class="panel"><h3>Sets</h3>${byDate.length ? byDate.map((g) => `<div class="day"><div class="day-h">${dayLabel(g.date, true)} <span class="hint">${g.sets.reduce((a, x) => a + Number(x.wins || 0), 0)}–${g.sets.reduce((a, x) => a + 5 - Number(x.wins || 0), 0)}</span></div>
         ${g.sets.map((x) => `<button type="button" class="set-row" data-set="${x.id}">
           <span class="pips">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < x.wins ? 'w' : 'l'}"></i>`).join('')}</span>
-          <span class="set-f">${esc(fmt(s, x.format).name)}</span>
-          <span class="set-r">${x.rank ? rankLabel(x.rank) : ''}${x.rating !== '' && x.rating != null ? ` · ${fmtN(x.rating)}` : ''}</span>
+          <span class="set-f">${fmtIcon(fmt(s, x.format), 'f-ico sm')}${esc(fmt(s, x.format).name)}</span>
+          <span class="set-r">${x.rank ? rankBadge(x.rank, 'sm') + rankLabel(x.rank) : ''}${x.rating !== '' && x.rating != null ? ` · ${fmtN(x.rating)}` : ''}</span>
           ${teamLabel(x.team) ? `<span class="hint set-t">${esc(teamLabel(x.team))}</span>` : ''}
           ${x.note ? `<span class="hint set-t">${esc(x.note)}</span>` : ''}</button>`).join('')}</div>`).join('') : '<p class="hint">No sets yet. Use "+ Log a set" after you play.</p>'}</section>
       <details class="counts"><summary>Season schedule</summary>
-        <table class="rules gbl-t">${s.blocks.map(([a, b, keys]) => `<tr class="${a <= t && t <= b ? 'now' : ''}"><td>${dayLabel(a)} – ${dayLabel(b)}</td><td>${keys.map((k) => esc(fmt(s, k).name)).join('<br>')}</td></tr>`).join('')}</table>
+        <table class="rules gbl-t">${s.blocks.map(([a, b, keys]) => `<tr class="${a <= t && t <= b ? 'now' : ''}"><td>${dayLabel(a)} – ${dayLabel(b)}</td><td>${keys.map((k) => `<div class="f-line">${fmtIcon(fmt(s, k), 'f-ico sm')}${esc(fmt(s, k).name)}</div>`).join('')}</td></tr>`).join('')}</table>
         <p class="hint">Each week starts and ends at 1 PM PST (3 PM in Honduras).</p></details>`;
   }
 
@@ -230,7 +244,7 @@ window.GBL = (function () {
     const group = (title, list, cls) => list.length ? `<h3>${title} <span class="hint">(${list.length})</span></h3><div class="mon-list ${cls || ''}">${list.map(card).join('')}</div>` : '';
     const total = R.ready.length + R.up.length + R.unsure.length;
     return `
-      <section class="bar"><label class="hint">Format
+      <section class="bar roster-bar">${fmtIcon(f, 'f-ico')}<label class="hint">Format
         <select id="rosterFormat">${keys.map((k) => `<option value="${esc(k)}"${k === rosterFormat ? ' selected' : ''}>${esc(fmt(s, k).name)}${live.includes(k) ? ' (this week)' : ''}</option>`).join('')}</select></label></section>
       ${f.note ? `<p class="hint">${esc(f.note)}</p>` : ''}
       ${f.types ? `<p class="hint">Types allowed: ${f.types.join(', ')}${f.banTypes ? `. Not allowed: ${f.banTypes.join(', ')}` : ''}.</p>` : ''}
@@ -288,7 +302,7 @@ window.GBL = (function () {
         <h2>${isNew ? 'Log a set' : 'Edit set'}</h2>
         <div class="grid">
           <label>Date <input type="date" name="date" value="${esc(x.date)}" min="${startOf(s)}" max="${endOf(s)}"></label>
-          <label>Format <select name="format">${keys.map((k) => `<option value="${esc(k)}"${k === x.format ? ' selected' : ''}>${esc(fmt(s, k).name)}</option>`).join('')}</select></label>
+          <div class="full"><div class="hint">Format</div><div class="kinds fmt-pick">${keys.map((k) => `<label class="kind-pick"><input type="radio" name="format" value="${esc(k)}"${k === x.format ? ' checked' : ''}>${fmtIcon(fmt(s, k), 'f-ico')}${esc(fmt(s, k).name)}</label>`).join('')}</div></div>
           ${off ? '<p class="hint full">That day isn’t in this season, so every format is listed.</p>' : ''}
           ${fm.note ? `<p class="hint full">${esc(fm.note)}</p>` : ''}
         </div>

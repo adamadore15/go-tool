@@ -100,7 +100,7 @@ dialog.wide { width: min(760px, calc(100vw - 16px)); max-height: calc(100vh - 32
 .kind-pick { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; display: flex; gap: 6px; align-items: center; }
 .kind-pick:has(input:checked) { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
 .kind { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 4px; background: var(--line); color: var(--ink); }
-.k-shadow { background: #5b3b8c; color: #fff; } .k-purified { background: #e9e1c4; color: #5a4a12; }
+.k-shadow { background: #5b3b8c; color: #fff; } .k-purified { background: #bfe9fb; color: #0d4a66; }
 .k-dynamax { background: #c2185b; color: #fff; } .k-gmax { background: #7b1fa2; color: #fff; }
 .lvhint { grid-column: span 3; align-self: end; }
 @media (max-width: 600px) { .lvhint { grid-column: 1 / -1; } }
@@ -212,9 +212,10 @@ details.counts summary { cursor: pointer; color: var(--accent); }
 .mv-t { color: var(--muted); font-weight: normal; }
 .ico-wrap { position: relative; flex: none; display: inline-block; line-height: 0; }
 .shiny-mark { position: absolute; top: -4px; right: -6px; width: 20px; height: 20px; filter: drop-shadow(0 0 2px rgba(0,0,0,.8)); }
-/* marks on a logged Pokémon's picture: shiny top right, lucky bottom left (with the game's golden glow), Best Buddy bottom right */
-.ico-wrap.lucky::before { content: ''; position: absolute; inset: -2px; border-radius: 50%;
-  background: radial-gradient(circle, rgba(255,214,90,.55) 0%, rgba(255,190,40,.25) 55%, transparent 72%); }
+/* marks on a logged Pokémon's picture: shiny top right, lucky bottom left, Best Buddy bottom right; Shadow / Purified Pokémon get a dark / white aura */
+.ico-wrap[class*=aura-]::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
+.ico-wrap.aura-purified::before { background: radial-gradient(circle, rgba(255,255,255,.7) 0%, rgba(255,255,255,.3) 50%, transparent 72%); }
+.ico-wrap.aura-shadow::before { background: radial-gradient(circle, rgba(20,0,35,.95) 0%, rgba(95,35,140,.75) 45%, rgba(95,35,140,.25) 60%, transparent 72%); }
 .ico-wrap .ico { position: relative; }
 .mark { position: absolute; width: 20px; height: 20px; filter: drop-shadow(0 0 2px rgba(0,0,0,.8)); }
 .shiny-mark { top: -4px; right: -6px; }
@@ -332,3 +333,6 @@ details.counts summary { cursor: pointer; color: var(--accent); }
 .mx-cols .mx-name .t-ico { width: 16px; height: 16px; margin-right: 3px; }
 .mx-cols .tanks { padding-left: 19px; }
 @media (max-width: 600px) { .mx-cols { grid-template-columns: repeat(3, minmax(0, auto)); } .mx-cols .mx-name > span { white-space: normal; } }
+
+/* gender beside the name, in a lighter tone */
+.c-name .sex { font-weight: 400; opacity: .55; }

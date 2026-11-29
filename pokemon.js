@@ -130,9 +130,8 @@ window.MonPage = (function () {
     const e = Catalog.BYID[m.entry] || current;
     const kind = Catalog.kindOf(m);
     const icon = Catalog.iconSrc(e, m.shiny, kind === 'gmax', m.gender === 'f');
-    const badges = [
-      m.gender === 'm' && '♂', m.gender === 'f' && '♀',
-    ].filter(Boolean);
+    const badges = [];
+    const sex = m.gender === 'm' ? '♂' : m.gender === 'f' ? '♀' : '';
     const tags = (m.tags || []).map((t) => '#' + t);
     // fast move on its own line, the charged move(s) on the next
     const mv = (id) => `<span class="move">${Catalog.typeIcon(MOVES[id] && MOVES[id].t)}${esc(moveName(id))}</span>`;
@@ -143,12 +142,12 @@ window.MonPage = (function () {
     const maxm = hasMaxMoves(e, kind) && m.maxMoves && m.maxMoves.some(Boolean)
       ? maxLine(e, kind, m) : '';
     // card layout (grid): picture | name + CP, then IV bars beside fast / charged / 2nd charged move (c-stats, full width), then the Max Battles box (full width), then tags and notes; Mega level sits on the CP line and the rest
-    const pic = `<span class="ico-wrap${m.lucky ? ' lucky' : ''}">${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}${m.shiny ? '<img class="mark shiny-mark" src="img/kinds/shiny.webp" alt="Shiny" title="Shiny">' : ''}${m.lucky ? '<img class="mark lucky-mark" src="img/kinds/lucky.webp" alt="Lucky" title="Lucky">' : ''}</span>`;
+    const pic = `<span class="ico-wrap${kind === 'shadow' || kind === 'purified' ? ' aura-' + kind : ''}">${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}${m.shiny ? '<img class="mark shiny-mark" src="img/kinds/shiny.webp" alt="Shiny" title="Shiny">' : ''}${m.lucky ? '<img class="mark lucky-mark" src="img/kinds/lucky.webp" alt="Lucky" title="Lucky">' : ''}</span>`;
     const main = mainLeague(e, m);
     return `<button type="button" class="mon-card" data-uid="${m.uid}">
       <span class="c-pic">${pic}</span>
       <div class="c-head">
-        <div class="c-name"><span class="kind k-${kind}">${KINDS[kind]}</span> ${m.bb ? '<img class="bb-ribbon" src="img/kinds/buddy.webp" alt="Best Buddy" title="Best Buddy">' : ''}<b>${esc(m.nick || e.name)}</b>${e.form ? ` <span class="form">${esc(e.form)}</span>` : ''}</div>
+        <div class="c-name">${kind !== 'regular' ? `<span class="kind k-${kind}">${KINDS[kind]}</span> ` : ''}${m.bb ? '<img class="bb-ribbon" src="img/kinds/buddy.webp" alt="Best Buddy" title="Best Buddy">' : ''}<b>${esc(m.nick || e.name)}</b>${sex ? ` <span class="sex ${m.gender}" title="${m.gender === 'm' ? 'Male' : 'Female'}">${sex}</span>` : ''}${e.form ? ` <span class="form">${esc(e.form)}</span>` : ''}</div>
         <div class="mon-stats">${m.cp ? `<b>CP ${m.cp}</b>` : ''}${megaPips(e, m)}</div>
       </div>
       ${stats}
@@ -263,7 +262,7 @@ window.MonPage = (function () {
   function leagueMark(e, m, { L, r }) {
     const over = !!(r && r.over), rk = !over && !L.noRank ? leagueRank(e, m, L, m.bb) : null;
     const tip = `${L.name}${over ? ': CP is over the cap' : rk ? `: IV rank #${rk.rank} of 4,096` : ''}`;
-    return `<span class="lg-mark ${L.tag}${over ? ' over' : ''}" title="${tip}"><img src="img/gbl/${L.tag}.webp" alt="${L.short}">${over ? '<b>!</b>' : rk ? `<b>#${rk.rank}</b>` : ''}</span>`;
+    return `<span class="lg-mark ${L.tag}${over ? ' over' : ''}" title="${tip}"><img src="img/gbl/${L.tag}.webp" alt="${L.short}">${over ? '<b>!</b>' : rk ? `<b>#${String(rk.rank).padStart(3, '0')}</b>` : ''}</span>`;
   }
 
   // ---- the log form ----

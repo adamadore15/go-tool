@@ -258,3 +258,4 @@ details.counts summary { cursor: pointer; color: var(--accent); }
   font-size: 10px; line-height: 14px; font-weight: 700; color: #fff; background: #6b4fc4; border-radius: 7px; box-shadow: 0 0 0 1.5px var(--bg); white-space: nowrap; }
 .lg-mark.over img { filter: grayscale(1); opacity: .5; } .lg-mark.over b { background: #c0392b; }
 .lg-mark.great b { background: #3d8bfd; } .lg-mark.ultra b { background: #f2c230; color: #2a2100; } .lg-mark.little b { background: #3fbf6a; }
+.lg-mark.over b { background: #c0392b; color: #fff; }

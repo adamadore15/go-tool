@@ -312,3 +312,23 @@ details.counts summary { cursor: pointer; color: var(--accent); }
 .st-iv, .st-mv { min-height: 24px; display: flex; align-items: center; min-width: 0; }
 .st-iv .iv-row { width: 100%; }
 .st-mv .move { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 2026-11-29 v5: Mega pips on the CP line; Max Battles box full width, three moves side by side, tanks under each name */
+.mon-stats { display: flex; align-items: center; gap: 10px; }
+.mon-stats .mega-pips { position: static; }
+.mon-card { grid-template-areas: "pic head" "pic bar" "stats stats" "max max" "rest rest"; grid-template-rows: auto auto auto auto 1fr; }
+.c-max { grid-area: max; } .c-max .max-box { max-width: none; margin: 2px 0 0; }
+.c-rest:empty { display: none; }
+.mx-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mx-cols .mx-row { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 5px; padding: 0; }
+.mx-cols .mx-name { display: flex; align-items: center; min-width: 0; max-width: 100%; }
+.mx-cols .mx-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mx-cols .mx-name .t-ico { flex: none; }
+.mx-cols .tanks { padding-left: 22px; } .mx-cols .tanks i { width: 16px; height: 10px; }
+.mx-cols { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); }
+.mx-cols .mx-name > span { white-space: normal; line-height: 1.15; }
+.mx-cols { grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 8px; }
+.mx-cols .mx-row { font-size: 12px; }
+.mx-cols .mx-name > span { white-space: nowrap; }
+.mx-cols .mx-name .t-ico { width: 16px; height: 16px; margin-right: 3px; }
+.mx-cols .tanks { padding-left: 19px; }
+@media (max-width: 600px) { .mx-cols { grid-template-columns: repeat(3, minmax(0, auto)); } .mx-cols .mx-name > span { white-space: normal; } }

@@ -130,8 +130,6 @@ window.MonPage = (function () {
     const e = Catalog.BYID[m.entry] || current;
     const kind = Catalog.kindOf(m);
     const icon = Catalog.iconSrc(e, m.shiny, kind === 'gmax', m.gender === 'f');
-    const iv = m.iv && m.iv.every((x) => x !== '' && x != null) ? m.iv : null;
-    const pct = iv ? Math.round((iv[0] + iv[1] + iv[2]) / 45 * 100) : null;
     const badges = [
       m.gender === 'm' && '♂', m.gender === 'f' && '♀',
     ].filter(Boolean);
@@ -144,20 +142,19 @@ window.MonPage = (function () {
       `<span class="st-iv">${ivs ? ivs[i] : ''}</span><span class="st-mv hint">${mvIds[i] ? mv(mvIds[i]) : ''}</span>`).join('')}</div>` : '';
     const maxm = hasMaxMoves(e, kind) && m.maxMoves && m.maxMoves.some(Boolean)
       ? maxLine(e, kind, m) : '';
-    // card layout (grid): picture | name + CP, then IV bars beside fast / charged / 2nd charged move (c-stats, full width), then Mega level | Max moves and the rest and the rest
+    // card layout (grid): picture | name + CP, then IV bars beside fast / charged / 2nd charged move (c-stats, full width), then the Max Battles box (full width), then tags and notes; Mega level sits on the CP line and the rest
     const pic = `<span class="ico-wrap${m.lucky ? ' lucky' : ''}">${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}${m.shiny ? '<img class="mark shiny-mark" src="img/kinds/shiny.webp" alt="Shiny" title="Shiny">' : ''}${m.lucky ? '<img class="mark lucky-mark" src="img/kinds/lucky.webp" alt="Lucky" title="Lucky">' : ''}</span>`;
     const main = mainLeague(e, m);
     return `<button type="button" class="mon-card" data-uid="${m.uid}">
       <span class="c-pic">${pic}</span>
       <div class="c-head">
         <div class="c-name"><span class="kind k-${kind}">${KINDS[kind]}</span> ${m.bb ? '<img class="bb-ribbon" src="img/kinds/buddy.webp" alt="Best Buddy" title="Best Buddy">' : ''}<b>${esc(m.nick || e.name)}</b>${e.form ? ` <span class="form">${esc(e.form)}</span>` : ''}</div>
-        <div class="mon-stats">${m.cp ? `<b>CP ${m.cp}</b>` : ''}${iv ? `${m.cp ? ' · ' : ''}${pct}%` : ''}</div>
+        <div class="mon-stats">${m.cp ? `<b>CP ${m.cp}</b>` : ''}${megaPips(e, m)}</div>
       </div>
       ${stats}
       <div class="c-bar">${levelBar(e, m, main)}</div>
-      <span class="c-iv">${megaPips(e, m)}</span>
+      ${maxm ? `<div class="c-max">${maxm}</div>` : ''}
       <div class="c-rest">
-        ${maxm}
         ${badges.length + tags.length ? `<div class="badges">${badges.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}${tags.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}</div>` : ''}
         ${m.notes ? `<div class="hint notes">${esc(m.notes)}</div>` : ''}
       </div></button>`;
@@ -210,12 +207,12 @@ window.MonPage = (function () {
   function maxLine(e, kind, m) {
     const a = maxAttack(e, kind, m.fast);
     const row = (ico, n, x) => `<div class="mx-row${x ? '' : ' locked'}" title="${n}: ${x ? 'level ' + x : 'not unlocked'}">
-      <span class="mx-name">${ico}${n}</span><span class="tanks">${[1, 2, 3].map((i) => `<i class="${i <= x ? 'on' : ''}"></i>`).join('')}</span></div>`;
+      <span class="mx-name">${ico}<span>${n}</span></span><span class="tanks">${[1, 2, 3].map((i) => `<i class="${i <= x ? 'on' : ''}"></i>`).join('')}</span></div>`;
     const img = (f) => `<img class="t-ico" src="img/kinds/${f}.webp" alt="">`;
-    return `<div class="max-box"><div class="mx-head"><img src="img/kinds/dynamax.webp" alt="">Max Battles</div>
+    return `<div class="max-box"><div class="mx-head"><img src="img/kinds/dynamax.webp" alt="">Max Battles</div><div class="mx-cols">
       ${row(a ? Catalog.typeIcon(a.t) : img('dynamax'), a ? a.n : 'Max Attack', Number(m.maxMoves[0]) || 0)}
       ${row(img('max-guard'), 'Max Guard', Number(m.maxMoves[1]) || 0)}
-      ${row(img('max-spirit'), 'Max Spirit', Number(m.maxMoves[2]) || 0)}</div>`;
+      ${row(img('max-spirit'), 'Max Spirit', Number(m.maxMoves[2]) || 0)}</div></div>`;
   }
 
   // Mega / Primal level as a row of pips in the card's top-right corner (3, or 4 for Super Max species), filled up to

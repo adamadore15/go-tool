@@ -220,3 +220,4 @@ details.counts summary { cursor: pointer; color: var(--accent); }
 .shiny-mark { top: -4px; right: -6px; }
 .lucky-mark { bottom: -4px; left: -6px; filter: sepia(1) saturate(4) hue-rotate(5deg) brightness(1.1) drop-shadow(0 0 2px rgba(0,0,0,.8)); }
 .bb-mark { bottom: -4px; right: -6px; }
+.bb-ribbon { width: 20px; height: 20px; vertical-align: -4px; margin-right: 4px; }

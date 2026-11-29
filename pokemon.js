@@ -136,9 +136,9 @@ window.MonPage = (function () {
     const maxm = hasMaxMoves(e, kind) && m.maxMoves && m.maxMoves.some(Boolean)
       ? `Max moves: Attack ${m.maxMoves[0] || '—'} · Guard ${m.maxMoves[1] || '—'} · Spirit ${m.maxMoves[2] || '—'}` : '';
     return `<button type="button" class="mon-card" data-uid="${m.uid}">
-      <span class="ico-wrap${m.lucky ? ' lucky' : ''}">${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}${m.shiny ? '<img class="mark shiny-mark" src="img/kinds/shiny.webp" alt="Shiny" title="Shiny">' : ''}${m.lucky ? '<img class="mark lucky-mark" src="img/kinds/lucky.webp" alt="Lucky" title="Lucky">' : ''}${m.bb ? '<img class="mark bb-mark" src="img/kinds/buddy.webp" alt="Best Buddy" title="Best Buddy">' : ''}</span>
+      <span class="ico-wrap${m.lucky ? ' lucky' : ''}">${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}${m.shiny ? '<img class="mark shiny-mark" src="img/kinds/shiny.webp" alt="Shiny" title="Shiny">' : ''}${m.lucky ? '<img class="mark lucky-mark" src="img/kinds/lucky.webp" alt="Lucky" title="Lucky">' : ''}</span>
       <div class="mon-body">
-        <div><span class="kind k-${kind}">${KINDS[kind]}</span> <b>${esc(m.nick || e.name)}</b>${e.form ? ` <span class="form">${esc(e.form)}</span>` : ''}</div>
+        <div><span class="kind k-${kind}">${KINDS[kind]}</span> ${m.bb ? '<img class="bb-ribbon" src="img/kinds/buddy.webp" alt="Best Buddy" title="Best Buddy">' : ''}<b>${esc(m.nick || e.name)}</b>${e.form ? ` <span class="form">${esc(e.form)}</span>` : ''}</div>
         <div class="mon-stats">${m.cp ? `<b>CP ${m.cp}</b>` : ''}${m.level ? ` · Lv ${m.level}` : ''}${iv ? ` · ${pct}% (${iv.join('/')})` : ''}</div>
         ${moves ? `<div class="hint moves">${moves}</div>` : ''}
         ${maxm ? `<div class="hint">${maxm}</div>` : ''}

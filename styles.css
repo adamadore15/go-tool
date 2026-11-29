@@ -229,3 +229,4 @@ details.counts summary { cursor: pointer; color: var(--accent); }
 .lv-bar.full i { box-shadow: 0 0 6px var(--bar); }
 .lv-txt { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .lv-txt b { color: var(--ink); }
+.max-moves .move b { color: var(--ink); font-weight: 600; }

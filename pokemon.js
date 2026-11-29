@@ -16,6 +16,15 @@ window.MonPage = (function () {
   // Max moves: Dynamax and Gigantamax Pokémon, plus a few that have them in their regular form
   // (Crowned Zacian, Crowned Zamazenta, Eternatus; flagged maxMoves in dex-extra.js)
   const hasMaxMoves = (e, kind) => kind === 'dynamax' || kind === 'gmax' || !!e.maxMoves;
+  // The Max Attack's name (GOMAX in moves.js, from the game data): a Gigantamax uses its species' G-Max move, Crowned
+  // Zacian/Zamazenta and Eternatus their signature move, anything else the Max move of its fast move's type.
+  const GOMAX = window.GOMAX || { types: {}, species: {} };
+  function maxAttack(e, kind, fast) {
+    const sp = GOMAX.species[e.id] || GOMAX.species[e.id.replace(/_NORMAL$/, '')];
+    if (sp && (!sp.gmax || kind === 'gmax')) return sp;
+    const t = MOVES[fast] && MOVES[fast].t;
+    return t && GOMAX.types[t] ? { n: GOMAX.types[t], t } : null;
+  }
   const tempLabel = (e) => (e.primal ? 'Primal' : 'Mega');
   const KINDS = { regular: 'Regular', shadow: 'Shadow', purified: 'Purified', dynamax: 'Dynamax', gmax: 'Gigantamax' };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -134,7 +143,7 @@ window.MonPage = (function () {
     const charged = (m.charged || []).filter(Boolean);
     const moves = (m.fast ? `<div class="mv-line">${mv(m.fast)}</div>` : '') + (charged.length ? `<div class="mv-line">${charged.map(mv).join('')}</div>` : '');
     const maxm = hasMaxMoves(e, kind) && m.maxMoves && m.maxMoves.some(Boolean)
-      ? `Max moves: Attack ${m.maxMoves[0] || '—'} · Guard ${m.maxMoves[1] || '—'} · Spirit ${m.maxMoves[2] || '—'}` : '';
+      ? maxLine(e, kind, m) : '';
     return `<button type="button" class="mon-card" data-uid="${m.uid}">
       <span class="ico-wrap${m.lucky ? ' lucky' : ''}">${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}${m.shiny ? '<img class="mark shiny-mark" src="img/kinds/shiny.webp" alt="Shiny" title="Shiny">' : ''}${m.lucky ? '<img class="mark lucky-mark" src="img/kinds/lucky.webp" alt="Lucky" title="Lucky">' : ''}</span>
       <div class="mon-body">
@@ -142,7 +151,7 @@ window.MonPage = (function () {
         <div class="mon-stats">${m.cp ? `<b>CP ${m.cp}</b>` : ''}${iv ? `${m.cp ? ' · ' : ''}${pct}% (${iv.join('/')})` : ''}</div>
         ${levelBar(e, m)}
         ${moves ? `<div class="hint moves">${moves}</div>` : ''}
-        ${maxm ? `<div class="hint">${maxm}</div>` : ''}
+        ${maxm ? `<div class="hint moves max-moves">${maxm}</div>` : ''}
         ${badges.length + lg.length + tags.length ? `<div class="badges">${badges.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}${lg.map((b) => `<span class="tag lg">${esc(b)}</span>`).join('')}${tags.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}</div>` : ''}
         ${m.notes ? `<div class="hint notes">${esc(m.notes)}</div>` : ''}
       </div></button>`;
@@ -191,6 +200,14 @@ window.MonPage = (function () {
     }).join('');
   }
   // short card badges: "GL #37" for the leagues it's for (or counts for on its own)
+  function maxLine(e, kind, m) {
+    const a = maxAttack(e, kind, m.fast), lv = (x) => (x ? `Lv ${x}` : '—');
+    const one = ([n, x]) => `<span class="move">${n} <b>${lv(x)}</b></span>`;
+    // Max Attack on its own line, Max Guard and Max Spirit on the next (like fast / charged moves)
+    return `<div class="mv-line">${one([a ? `${Catalog.typeIcon(a.t)}${a.n}` : 'Max Attack', m.maxMoves[0]])}</div>
+      <div class="mv-line">${one(['Max Guard', m.maxMoves[1]])}${one(['Max Spirit', m.maxMoves[2]])}</div>`;
+  }
+
   // Level bar under the CP: how far along it is toward its top level, like the CP arc in the game.
   // Ticked for a capped league (Little Cup, Great, Ultra): the top is the best level under that cap (the lowest cap if
   // several are ticked), coloured green / blue / yellow. Otherwise (or Master League) purple, up to level 50.
@@ -219,6 +236,7 @@ window.MonPage = (function () {
 
   // ---- the log form ----
   function opt(v, label, sel) { return `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(label)}</option>`; }
+  const maxName = (e, m) => { const a = maxAttack(e, m.kind, m.fast); return a ? `${Catalog.typeIcon(a.t, 'sm')}${a.n}` : 'Max Attack'; };
   const mvType = (id) => (MOVES[id] ? `${Catalog.typeIcon(MOVES[id].t, 'sm')}${MOVES[id].t}` : '');
   function moveOpts(list, elite, sel, blank) {
     const all = list.map((id) => [id, false]).concat(elite.map((id) => [id, true]));
@@ -268,7 +286,7 @@ window.MonPage = (function () {
         <div class="lg-box" id="lgBox">${leagueHTML(e, m)}</div>
         <div class="grid four">
           ${e.mega ? `<label>${tempLabel(e)} level<select name="mega">${MEGA.slice(0, e.sm ? 5 : 4).map((x, i) => opt(i, x || 'None yet', Number(m.mega) === i)).join('')}</select></label>` : ''}
-          ${hasMaxMoves(e, m.kind) ? ['Max Attack', 'Max Guard', 'Max Spirit'].map((n, i) => `<label>${n}<select name="mm${i}">${[0, 1, 2, 3].map((x) => opt(x, x ? 'Level ' + x : 'Not unlocked', Number(m.maxMoves[i]) === x)).join('')}</select></label>`).join('') : ''}
+          ${hasMaxMoves(e, m.kind) ? ['Max Attack', 'Max Guard', 'Max Spirit'].map((n, i) => `<label title="${n}"><span${i ? '' : ' id="maxName"'}>${i ? n : maxName(e, m)}</span><select name="mm${i}">${[0, 1, 2, 3].map((x) => opt(x, x ? 'Level ' + x : 'Not unlocked', Number(m.maxMoves[i]) === x)).join('')}</select></label>`).join('') : ''}
         </div>
         <h3>Notes</h3>
         <div class="grid">
@@ -313,6 +331,8 @@ window.MonPage = (function () {
       if (['entry', 'kind'].includes(ev.target.name)) return draw();
       const mt = f.querySelector(`.mv-t[data-for="${ev.target.name}"]`);
       if (mt) mt.innerHTML = mvType(ev.target.value);
+      const mx = document.getElementById('maxName');
+      if (mx && ev.target.name === 'fast') mx.innerHTML = maxName(Catalog.BYID[m.entry] || current, m);
       if (ev.target.name === 'level' || ev.target.name.startsWith('lg_')) {
         document.getElementById('lgBox').innerHTML = leagueHTML(Catalog.BYID[m.entry] || current, m);
       }

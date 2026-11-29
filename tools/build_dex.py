@@ -86,6 +86,33 @@ def main():
             mid = cm['uniqueId']
             m = moves.setdefault(mid, {'n': mname(mid), 't': TYPES(cm.get('type')), 'f': mid.endswith('_FAST')})
             m['pvp'] = [cm.get('power', 0), cm.get('energyDelta', 0), cm.get('durationTurns', 0) + 1 if m['f'] else 0]
+    # Max moves (Max Battles): the Max Attack is named by the fast move's type; a Gigantamax uses its own G-Max move
+    # (and Crowned Zacian/Zamazenta and Eternatus their signature one). The game only has effect names (vfxName,
+    # e.g. "gmax_vinelash"), so words are split here; a new one falls back to title case until added to MAX_WORDS.
+    MAX_WORDS = {'overgrowth': 'Overgrowth', 'steelspike': 'Steelspike', 'airstream': 'Airstream', 'vinelash': 'Vine Lash',
+                 'goldrush': 'Gold Rush', 'chistrike': 'Chi Strike', 'foamburst': 'Foam Burst', 'windrage': 'Wind Rage',
+                 'stonesurge': 'Stonesurge', 'stun_shock': 'Stun Shock', 'steelsurge': 'Steelsurge', 'drumsolo': 'Drum Solo',
+                 'hydrosnipe': 'Hydrosnipe', 'oneblow': 'One Blow', 'rapidflow': 'Rapid Flow', 'behemoth_blade': 'Behemoth Blade',
+                 'behemoth_bash': 'Behemoth Bash', 'dynamax_cannon': 'Dynamax Cannon', 'centiferno': 'Centiferno'}
+    def max_name(vfx):
+        pre, rest = (('G-Max ', vfx[5:]) if vfx.startswith('gmax_') else ('' if vfx.startswith('max_dynamax') or
+                     vfx.startswith('max_behemoth') else 'Max ', vfx[4:]))
+        return pre + MAX_WORDS.get(rest, ' '.join(w.title() for w in rest.split('_')))
+    vfx = {}
+    for t in gm:
+        ms = t['data'].get('moveSettings')
+        if ms and str(ms.get('movementId', '')).startswith('VN_BM_') and ms.get('vfxName'):
+            vfx[ms['movementId']] = (max_name(ms['vfxName']), TYPES(ms.get('pokemonType')), ms['vfxName'].startswith('gmax_'))
+    gomax = {'types': {}, 'species': {}}
+    for t in gm:
+        d = t['data']
+        for m in (d.get('breadMoveMappings') or {}).get('mappings', []):
+            if m.get('move') in vfx:
+                gomax['types'][TYPES(m['type'])] = vfx[m['move']][0]
+        for m in (d.get('sourdoughMoveMappingSettings') or {}).get('mappings', []):
+            if m.get('move') in vfx:
+                n, ty, g = vfx[m['move']]
+                gomax['species'][m.get('form') or m['pokemonId']] = {'n': n, 't': ty, 'gmax': g}
     cpm = []
     for t in gm:
         pl = t['data'].get('playerLevel')
@@ -179,6 +206,8 @@ def main():
         f.write(',\n'.join(json.dumps(k) + ':' + json.dumps(moves[k], separators=(',', ':')) for k in sorted(used) if k in moves))
         f.write('\n};\n')
         f.write('window.GOCPM = ' + json.dumps(cpm) + ';\n')
+        f.write('// Max Attack names: types = by fast-move type; species = G-Max (gmax: true, Gigantamax only) or signature moves\n')
+        f.write('window.GOMAX = ' + json.dumps(gomax, ensure_ascii=False, sort_keys=True) + ';\n')
     from collections import Counter
     print(meta, Counter(e['cat'] for e in entries))
 

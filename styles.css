@@ -249,4 +249,12 @@ details.counts summary { cursor: pointer; color: var(--accent); }
 .mega-pips i.on { background: #e84a85; } .mega-pips i.on img { opacity: 1; }
 .mega-pips.primal-alpha i.on { background: #2f7fe0; }
 .mega-pips.primal-omega i.on { background: #e0462f; }
-.mega-pips i.cur { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px #f5a623; }
+/* PvP league marks under the picture: league icon + rank pill */
+.mon-side { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: none; width: 56px; }
+.lg-marks { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.lg-mark { position: relative; display: block; width: 30px; height: 30px; }
+.lg-mark img { width: 30px; height: 30px; object-fit: contain; }
+.lg-mark b { position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); padding: 0 4px; min-width: 16px; text-align: center;
+  font-size: 10px; line-height: 14px; font-weight: 700; color: #fff; background: #6b4fc4; border-radius: 7px; box-shadow: 0 0 0 1.5px var(--bg); white-space: nowrap; }
+.lg-mark.over img { filter: grayscale(1); opacity: .5; } .lg-mark.over b { background: #c0392b; }
+.lg-mark.great b { background: #3d8bfd; } .lg-mark.ultra b { background: #f2c230; color: #2a2100; } .lg-mark.little b { background: #3fbf6a; }

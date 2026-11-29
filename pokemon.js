@@ -144,14 +144,14 @@ window.MonPage = (function () {
     const maxm = hasMaxMoves(e, kind) && m.maxMoves && m.maxMoves.some(Boolean)
       ? maxLine(e, kind, m) : '';
     return `<button type="button" class="mon-card" data-uid="${m.uid}">${megaPips(e, m)}
-      <span class="ico-wrap${m.lucky ? ' lucky' : ''}">${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}${m.shiny ? '<img class="mark shiny-mark" src="img/kinds/shiny.webp" alt="Shiny" title="Shiny">' : ''}${m.lucky ? '<img class="mark lucky-mark" src="img/kinds/lucky.webp" alt="Lucky" title="Lucky">' : ''}</span>
+      <span class="mon-side"><span class="ico-wrap${m.lucky ? ' lucky' : ''}">${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}${m.shiny ? '<img class="mark shiny-mark" src="img/kinds/shiny.webp" alt="Shiny" title="Shiny">' : ''}${m.lucky ? '<img class="mark lucky-mark" src="img/kinds/lucky.webp" alt="Lucky" title="Lucky">' : ''}</span>${leagueMarks(lg)}</span>
       <div class="mon-body">
         <div><span class="kind k-${kind}">${KINDS[kind]}</span> ${m.bb ? '<img class="bb-ribbon" src="img/kinds/buddy.webp" alt="Best Buddy" title="Best Buddy">' : ''}<b>${esc(m.nick || e.name)}</b>${e.form ? ` <span class="form">${esc(e.form)}</span>` : ''}</div>
         <div class="mon-stats">${m.cp ? `<b>CP ${m.cp}</b>` : ''}${iv ? `${m.cp ? ' · ' : ''}${pct}% (${iv.join('/')})` : ''}</div>
         ${levelBar(e, m)}
         ${moves ? `<div class="hint moves">${moves}</div>` : ''}
         ${maxm}
-        ${badges.length + lg.length + tags.length ? `<div class="badges">${badges.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}${lg.map((b) => `<span class="tag lg">${esc(b)}</span>`).join('')}${tags.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}</div>` : ''}
+        ${badges.length + tags.length ? `<div class="badges">${badges.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}${tags.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}</div>` : ''}
         ${m.notes ? `<div class="hint notes">${esc(m.notes)}</div>` : ''}
       </div></button>`;
   }
@@ -212,14 +212,14 @@ window.MonPage = (function () {
   }
 
   // Mega / Primal level as a row of pips in the card's top-right corner (3, or 4 for Super Max species), filled up to
-  // its level, the current one ringed. Kyogre shows the Primal Alpha symbol, Groudon Primal Omega.
+  // its level. Kyogre shows the Primal Alpha symbol, Groudon Primal Omega.
   function megaPips(e, m) {
     if (!e.mega) return '';
     const n = e.sm ? 4 : 3, lv = Number(m.mega) || 0;
     const sym = e.primal ? (e.num === 382 ? 'primal-alpha' : 'primal-omega') : 'mega';
     const tip = `${tempLabel(e)} level: ${lv ? MEGA[lv] : 'not yet'}`;
     return `<span class="mega-pips ${sym}" title="${tip}">${Array.from({ length: n }, (_, i) =>
-      `<i class="${i < lv ? 'on' : ''}${i + 1 === lv ? ' cur' : ''}"><img src="img/kinds/${sym}.webp" alt=""></i>`).join('')}</span>`;
+      `<i class="${i < lv ? 'on' : ''}"><img src="img/kinds/${sym}.webp" alt=""></i>`).join('')}</span>`;
   }
 
   // Level bar under the CP: how far along it is toward its top level, like the CP arc in the game.
@@ -245,7 +245,16 @@ window.MonPage = (function () {
   function leagueBadges(e, m) {
     return PvP.LEAGUES.filter((L) => PvP.allowed(e, L)).filter((L) => (m.leagues || []).includes(L.tag) || (!L.noColumn && PvP.fits(e, L) && PvP.maxCP(e, m.bb) <= L.cap))
       .map((L) => { const r = leagueRank(e, m, L, m.bb);
-        return m.cp !== '' && m.cp != null && Number(m.cp) > L.cap ? L.short + ' (CP too high)' : L.short + (r && !L.noRank ? ' #' + r.rank : ''); });
+        const over = m.cp !== '' && m.cp != null && Number(m.cp) > L.cap;
+        return { L, over, rank: !over && r && !L.noRank ? r.rank : null }; });
+  }
+  // League marks under the Pokémon's picture: the league's icon with a small rank pill (none for Little Cup / Master League)
+  function leagueMarks(lg) {
+    if (!lg.length) return '';
+    return `<span class="lg-marks">${lg.map(({ L, over, rank }) => {
+      const tip = `${L.name}${over ? ': CP is over the cap' : rank ? `: IV rank #${rank} of 4,096` : ''}`;
+      return `<span class="lg-mark ${L.tag}${over ? ' over' : ''}" title="${tip}"><img src="img/gbl/${L.tag}.webp" alt="${L.short}">${over ? '<b>!</b>' : rank ? `<b>#${rank}</b>` : ''}</span>`;
+    }).join('')}</span>`;
   }
 
   // ---- the log form ----

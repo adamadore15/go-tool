@@ -216,8 +216,10 @@ window.MonPage = (function () {
 
   // Mega / Primal level as a row of pips in the card's top-right corner (3, or 4 for Super Max species), filled up to
   // its level. Kyogre shows the Primal Alpha symbol, Groudon Primal Omega.
+  // Shadow Pokémon can't Mega Evolve (Lee, 2026-11-29): no Mega level for them
+  const canMega = (e, m) => !!e.mega && m.kind !== 'shadow';
   function megaPips(e, m) {
-    if (!e.mega) return '';
+    if (!canMega(e, m)) return '';
     const n = e.sm ? 4 : 3, lv = Number(m.mega) || 0;
     const sym = e.primal ? (e.num === 382 ? 'primal-alpha' : 'primal-omega') : 'mega';
     const tip = `${tempLabel(e)} level: ${lv ? MEGA[lv] : 'not yet'}`;
@@ -317,7 +319,7 @@ window.MonPage = (function () {
         <h3>PvP league <span class="hint">(pick the one you're keeping it for)</span></h3>
         <div class="lg-box" id="lgBox">${leagueHTML(e, m)}</div>
         <div class="grid four">
-          ${e.mega ? `<label>${tempLabel(e)} level<select name="mega">${MEGA.slice(0, e.sm ? 5 : 4).map((x, i) => opt(i, x || 'None yet', Number(m.mega) === i)).join('')}</select></label>` : ''}
+          ${canMega(e, m) ? `<label>${tempLabel(e)} level<select name="mega">${MEGA.slice(0, e.sm ? 5 : 4).map((x, i) => opt(i, x || 'None yet', Number(m.mega) === i)).join('')}</select></label>` : ''}
           ${hasMaxMoves(e, m.kind) ? ['Max Attack', 'Max Guard', 'Max Spirit'].map((n, i) => `<label title="${n}"><span${i ? '' : ' id="maxName"'}>${i ? `<img class="t-ico sm" src="img/kinds/${['', 'max-guard', 'max-spirit'][i]}.webp" alt="">${n}` : maxName(e, m)}</span><select name="mm${i}">${[0, 1, 2, 3].map((x) => opt(x, x ? 'Level ' + x : 'Not unlocked', Number(m.maxMoves[i]) === x)).join('')}</select></label>`).join('') : ''}
         </div>
         <h3>Notes</h3>
@@ -347,7 +349,7 @@ window.MonPage = (function () {
       m.cp = num('cp'); m.iv = [num('iv0'), num('iv1'), num('iv2')]; m.level = num('level');
       m.fast = g('fast'); m.charged = [g('c0'), g('c1')];
       m.maxMoves = [0, 1, 2].map((i) => Number(g('mm' + i) || 0));
-      m.mega = Number(g('mega') || 0);
+      m.mega = m.kind === 'shadow' ? 0 : Number(g('mega') || 0);
       m.leagues = fd.get('lg') ? [fd.get('lg')] : [];   // one league per Pokémon (Lee, 2026-11-29)
       m.tags = g('tags').split(',').map((t) => t.trim()).filter(Boolean);
       m.notes = g('notes');

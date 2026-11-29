@@ -338,5 +338,5 @@ details.counts summary { cursor: pointer; color: var(--accent); }
 .c-name .sex { font-weight: 400; opacity: .55; }
 /* Dynamax / Gigantamax: a glow that follows the Pokémon's outline (pink as the Dynamax tag; deeper red for G-Max) */
 .ico-wrap.aura-dynamax::before, .ico-wrap.aura-gmax::before { content: none; }
-.ico-wrap.aura-dynamax .ico { filter: drop-shadow(0 0 2px #ff3d8b) drop-shadow(0 0 6px #e91e63) drop-shadow(0 0 10px rgba(233,30,99,.7)); }
-.ico-wrap.aura-gmax .ico { filter: drop-shadow(0 0 2px #ff2a2a) drop-shadow(0 0 6px #d50000) drop-shadow(0 0 10px rgba(180,0,0,.75)); }
+.ico-wrap.aura-dynamax .ico { filter: drop-shadow(0 0 1px rgba(255,61,139,.7)) drop-shadow(0 0 5px rgba(233,30,99,.45)); }
+.ico-wrap.aura-gmax .ico { filter: drop-shadow(0 0 1px rgba(255,42,42,.7)) drop-shadow(0 0 5px rgba(213,0,0,.5)); }

@@ -51,6 +51,7 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 - Entries come from `pokemonSettings` rows (so unreleased species like Basculegion are left out). `cat` is
   `base` / `regional` / `form` / `costume`; costume = `isCostume` flag or a year in the form name. `_S`,
   `_SHADOW`, `_PURIFIED` form rows are dropped. `shadow` = species has a shadow form (drives Shadow/Purified boxes).
+- Shadow Pokémon can't Mega Evolve: no Mega level field or circles for `kind: shadow` (`canMega` in pokemon.js).
 - `primal` (Kyogre/Groudon: their Mega level is shown as "Primal level") and `sm` (species can reach Mega level 4,
   "Super Max", from `MEGA_EVOLUTION_LEVEL_4_*` templates; added to the game a few at a time) come from the game master.
 - Max moves on a Regular Pokémon: `maxMoves: true` in `dex-extra.js` (Crowned Zacian/Zamazenta, Eternatus).

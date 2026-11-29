@@ -142,7 +142,7 @@ window.MonPage = (function () {
     const maxm = hasMaxMoves(e, kind) && m.maxMoves && m.maxMoves.some(Boolean)
       ? maxLine(e, kind, m) : '';
     // card layout (grid): picture | name + CP, then IV bars beside fast / charged / 2nd charged move (c-stats, full width), then the Max Battles box (full width), then tags and notes; Mega level sits on the CP line and the rest
-    const pic = `<span class="ico-wrap${kind === 'shadow' || kind === 'purified' ? ' aura-' + kind : ''}">${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}${m.shiny ? '<img class="mark shiny-mark" src="img/kinds/shiny.webp" alt="Shiny" title="Shiny">' : ''}${m.lucky ? '<img class="mark lucky-mark" src="img/kinds/lucky.webp" alt="Lucky" title="Lucky">' : ''}</span>`;
+    const pic = `<span class="ico-wrap${kind !== 'regular' ? ' aura-' + kind : ''}">${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}${m.shiny ? '<img class="mark shiny-mark" src="img/kinds/shiny.webp" alt="Shiny" title="Shiny">' : ''}${m.lucky ? '<img class="mark lucky-mark" src="img/kinds/lucky.webp" alt="Lucky" title="Lucky">' : ''}</span>`;
     const main = mainLeague(e, m);
     return `<button type="button" class="mon-card" data-uid="${m.uid}">
       <span class="c-pic">${pic}</span>

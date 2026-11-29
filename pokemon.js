@@ -126,6 +126,8 @@ window.MonPage = (function () {
     rulesUI();
   }
 
+  // an empty, invisible Max Battles box keeps every card the same height (Lee, 2026-11-29)
+  const MAX_PH = `<div class="max-box"><div class="mx-head">Max Battles</div><div class="mx-cols">${'<div class="mx-row"><span class="mx-name"><span>Max</span></span><span class="tanks"><i></i><i></i><i></i></span></div>'.repeat(3)}</div></div>`;
   function cardHTML(m) {
     const e = Catalog.BYID[m.entry] || current;
     const kind = Catalog.kindOf(m);
@@ -152,7 +154,7 @@ window.MonPage = (function () {
       </div>
       ${stats}
       <div class="c-bar">${levelBar(e, m, main)}</div>
-      ${maxm ? `<div class="c-max">${maxm}</div>` : ''}
+      ${maxm ? `<div class="c-max">${maxm}</div>` : `<div class="c-max ph" aria-hidden="true">${MAX_PH}</div>`}
       <div class="c-rest">
         ${badges.length + tags.length ? `<div class="badges">${badges.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}${tags.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}</div>` : ''}
         ${m.notes ? `<div class="hint notes">${esc(m.notes)}</div>` : ''}

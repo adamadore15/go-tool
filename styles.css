@@ -338,5 +338,8 @@ details.counts summary { cursor: pointer; color: var(--accent); }
 .c-name .sex { font-weight: 400; opacity: .55; }
 /* Dynamax / Gigantamax: a glow that follows the Pokémon's outline (pink as the Dynamax tag; deeper red for G-Max) */
 .ico-wrap.aura-dynamax::before, .ico-wrap.aura-gmax::before { content: none; }
-.ico-wrap.aura-dynamax .ico { filter: drop-shadow(0 0 1px rgba(255,61,139,.7)) drop-shadow(0 0 5px rgba(233,30,99,.45)); }
-.ico-wrap.aura-gmax .ico { filter: drop-shadow(0 0 1px rgba(255,42,42,.7)) drop-shadow(0 0 5px rgba(213,0,0,.5)); }
+.ico-wrap.aura-dynamax .ico { filter: drop-shadow(0 0 1.5px rgba(255,61,139,.85)) drop-shadow(0 0 5.5px rgba(233,30,99,.6)) drop-shadow(0 0 8px rgba(233,30,99,.3)); }
+.ico-wrap.aura-gmax .ico { filter: drop-shadow(0 0 1.5px rgba(255,42,42,.85)) drop-shadow(0 0 5.5px rgba(213,0,0,.6)) drop-shadow(0 0 8px rgba(180,0,0,.35)); }
+/* every card the same height: an invisible Max Battles box when there is none, and equal grid rows */
+.c-max.ph { visibility: hidden; }
+.mon-list { grid-auto-rows: 1fr; }

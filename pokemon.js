@@ -139,7 +139,8 @@ window.MonPage = (function () {
       <span class="ico-wrap${m.lucky ? ' lucky' : ''}">${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}${m.shiny ? '<img class="mark shiny-mark" src="img/kinds/shiny.webp" alt="Shiny" title="Shiny">' : ''}${m.lucky ? '<img class="mark lucky-mark" src="img/kinds/lucky.webp" alt="Lucky" title="Lucky">' : ''}</span>
       <div class="mon-body">
         <div><span class="kind k-${kind}">${KINDS[kind]}</span> ${m.bb ? '<img class="bb-ribbon" src="img/kinds/buddy.webp" alt="Best Buddy" title="Best Buddy">' : ''}<b>${esc(m.nick || e.name)}</b>${e.form ? ` <span class="form">${esc(e.form)}</span>` : ''}</div>
-        <div class="mon-stats">${m.cp ? `<b>CP ${m.cp}</b>` : ''}${m.level ? ` · Lv ${m.level}` : ''}${iv ? ` · ${pct}% (${iv.join('/')})` : ''}</div>
+        <div class="mon-stats">${m.cp ? `<b>CP ${m.cp}</b>` : ''}${iv ? `${m.cp ? ' · ' : ''}${pct}% (${iv.join('/')})` : ''}</div>
+        ${levelBar(e, m)}
         ${moves ? `<div class="hint moves">${moves}</div>` : ''}
         ${maxm ? `<div class="hint">${maxm}</div>` : ''}
         ${badges.length + lg.length + tags.length ? `<div class="badges">${badges.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}${lg.map((b) => `<span class="tag lg">${esc(b)}</span>`).join('')}${tags.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}</div>` : ''}
@@ -190,6 +191,26 @@ window.MonPage = (function () {
     }).join('');
   }
   // short card badges: "GL #37" for the leagues it's for (or counts for on its own)
+  // Level bar under the CP: how far along it is toward its top level, like the CP arc in the game.
+  // Ticked for a capped league (Little Cup, Great, Ultra): the top is the best level under that cap (the lowest cap if
+  // several are ticked), coloured green / blue / yellow. Otherwise (or Master League) purple, up to level 50.
+  const BAR = { little: 'lc', great: 'gl', ultra: 'ul' };
+  function levelBar(e, m) {
+    if (m.level === '' || m.level == null) return '';
+    const lv = Number(m.level);
+    let top = 50, cls = 'ml', what = 'max level';
+    const capped = PvP.LEAGUES.filter((L) => L.cap !== Infinity && (m.leagues || []).includes(L.tag) && PvP.allowed(e, L))
+      .sort((a, b) => a.cap - b.cap);
+    for (const L of capped) {
+      const r = PvP.ready(e, m, L);
+      if (r.need) { top = r.need; cls = BAR[L.tag]; what = `best for ${L.name}`; break; }
+    }
+    const pct = Math.max(2, Math.min(100, (lv - 1) / Math.max(1, top - 1) * 100));
+    const done = lv >= top;
+    return `<div class="lv-row" title="Level ${lv} of ${top} (${what})"><span class="lv-bar ${cls}${done ? ' full' : ''}"><i style="width:${pct}%"></i></span>
+      <span class="lv-txt">Lv <b>${lv}</b> / ${top}${done ? ' ✓' : ''}</span></div>`;
+  }
+
   function leagueBadges(e, m) {
     return PvP.LEAGUES.filter((L) => PvP.allowed(e, L)).filter((L) => (m.leagues || []).includes(L.tag) || (!L.noColumn && PvP.fits(e, L) && PvP.maxCP(e, m.bb) <= L.cap))
       .map((L) => { const r = leagueRank(e, m, L, m.bb);

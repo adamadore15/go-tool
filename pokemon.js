@@ -138,11 +138,13 @@ window.MonPage = (function () {
     const tags = (m.tags || []).map((t) => '#' + t);
     // fast move on its own line, the charged move(s) on the next
     const mv = (id) => `<span class="move">${Catalog.typeIcon(MOVES[id] && MOVES[id].t)}${esc(moveName(id))}</span>`;
-    const charged = (m.charged || []).filter(Boolean);
-    const moves = (m.fast ? `<div class="mv-line">${mv(m.fast)}</div>` : '') + (charged.length ? `<div class="mv-line">${charged.map(mv).join('')}</div>` : '');
+    // three rows, each beside one IV bar: fast move / charged move / second charged move (its row stays, even if empty)
+    const ivs = ivRows(m), mvIds = [m.fast, (m.charged || [])[0], (m.charged || [])[1]];
+    const stats = ivs || mvIds.some(Boolean) ? `<div class="c-stats">${[0, 1, 2].map((i) =>
+      `<span class="st-iv">${ivs ? ivs[i] : ''}</span><span class="st-mv hint">${mvIds[i] ? mv(mvIds[i]) : ''}</span>`).join('')}</div>` : '';
     const maxm = hasMaxMoves(e, kind) && m.maxMoves && m.maxMoves.some(Boolean)
       ? maxLine(e, kind, m) : '';
-    // card layout (grid): picture | name + CP, then IV bars | league mark + level bar, then Mega level | moves and the rest
+    // card layout (grid): picture | name + CP, then IV bars beside fast / charged / 2nd charged move (c-stats, full width), then Mega level | Max moves and the rest and the rest
     const pic = `<span class="ico-wrap${m.lucky ? ' lucky' : ''}">${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}${m.shiny ? '<img class="mark shiny-mark" src="img/kinds/shiny.webp" alt="Shiny" title="Shiny">' : ''}${m.lucky ? '<img class="mark lucky-mark" src="img/kinds/lucky.webp" alt="Lucky" title="Lucky">' : ''}</span>`;
     const main = mainLeague(e, m);
     return `<button type="button" class="mon-card" data-uid="${m.uid}">
@@ -151,11 +153,10 @@ window.MonPage = (function () {
         <div class="c-name"><span class="kind k-${kind}">${KINDS[kind]}</span> ${m.bb ? '<img class="bb-ribbon" src="img/kinds/buddy.webp" alt="Best Buddy" title="Best Buddy">' : ''}<b>${esc(m.nick || e.name)}</b>${e.form ? ` <span class="form">${esc(e.form)}</span>` : ''}</div>
         <div class="mon-stats">${m.cp ? `<b>CP ${m.cp}</b>` : ''}${iv ? `${m.cp ? ' · ' : ''}${pct}%` : ''}</div>
       </div>
-      <span class="c-lg">${ivBars(m)}</span>
+      ${stats}
       <div class="c-bar">${levelBar(e, m, main)}</div>
       <span class="c-iv">${megaPips(e, m)}</span>
       <div class="c-rest">
-        ${moves ? `<div class="hint moves">${moves}</div>` : ''}
         ${maxm}
         ${badges.length + tags.length ? `<div class="badges">${badges.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}${tags.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}</div>` : ''}
         ${m.notes ? `<div class="hint notes">${esc(m.notes)}</div>` : ''}
@@ -251,14 +252,14 @@ window.MonPage = (function () {
     return `<div class="lv-row">${mark}<span class="lv-bar ${cls}${done ? ' full' : ''}" title="Level ${lv} of ${top} (${what})"><i style="width:${pct}%"></i></span>
       <span class="lv-txt">Lv <b>${lv}</b>/${top}${done ? ' ✓' : ''}</span></div>`;
   }
-  // IV bars like the game's appraisal: Attack / Defense / HP out of 15, in three segments of 5; a 15 turns red
-  function ivBars(m) {
-    if (!m.iv || !m.iv.some((x) => x !== '' && x != null)) return '';
-    return `<span class="iv-bars">${['Atk', 'Def', 'HP'].map((n, i) => {
+  // IV bar rows like the game's appraisal: Attack / Defense / HP out of 15, in three segments of 5; a 15 turns red
+  function ivRows(m) {
+    if (!m.iv || !m.iv.some((x) => x !== '' && x != null)) return null;
+    return ['Atk', 'Def', 'HP'].map((n, i) => {
       const v = m.iv[i] === '' || m.iv[i] == null ? null : Number(m.iv[i]);
       return `<span class="iv-row" title="${['Attack', 'Defense', 'HP'][i]} IV: ${v == null ? 'not entered' : v + ' of 15'}"><span class="iv-n">${n}</span>
         <span class="iv-bar${v === 15 ? ' max' : ''}"><i style="width:${v == null ? 0 : v / 15 * 100}%"></i></span><b>${v == null ? '–' : v}</b></span>`;
-    }).join('')}</span>`;
+    });
   }
 
   // The card's league mark, at the start of the level bar: the league's icon, then its rank pill (no rank for LC / ML)

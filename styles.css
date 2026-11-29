@@ -306,3 +306,9 @@ details.counts summary { cursor: pointer; color: var(--accent); }
 .c-lg { justify-self: stretch; align-self: start; }
 .c-iv { justify-self: center; margin-top: 4px; }
 .c-iv .mega-pips { position: static; }
+/* 2026-11-29 v4: each IV bar in line with a move (fast, charged, second charged) */
+.mon-card { grid-template-areas: "pic head" "pic bar" "stats stats" "iv rest"; grid-template-rows: auto auto auto 1fr; }
+.c-stats { grid-area: stats; display: grid; grid-template-columns: 118px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: center; }
+.st-iv, .st-mv { min-height: 24px; display: flex; align-items: center; min-width: 0; }
+.st-iv .iv-row { width: 100%; }
+.st-mv .move { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

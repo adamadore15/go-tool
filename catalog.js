@@ -5,20 +5,20 @@
   // Shiny and Lucky are cosmetic; they can be shown as extra boxes from Settings.
   const kindOf = (m) => m.kind || m.max || m.align || 'regular';
   const VARIANTS = [
-    { key: 'normal', label: 'Regular', match: (m) => kindOf(m) === 'regular' },
-    { key: 'shadow', label: 'Shadow', applies: (e) => e.shadow, match: (m) => kindOf(m) === 'shadow' },
-    { key: 'purified', label: 'Purified', applies: (e) => e.shadow, match: (m) => kindOf(m) === 'purified' },
-    { key: 'dynamax', label: 'Dynamax', match: (m) => kindOf(m) === 'dynamax' },
-    { key: 'gmax', label: 'Gigantamax', applies: (e) => !!(window.GOSPRITES_GMAX || {})[e.num], match: (m) => kindOf(m) === 'gmax' },
-    { key: 'shiny', label: 'Shiny', extra: true, match: (m) => m.shiny },
-    { key: 'lucky', label: 'Lucky', extra: true, match: (m) => m.lucky },
-    { key: 'bb', label: 'Best Buddy', extra: true, match: (m) => m.bb },
+    { key: 'normal', label: 'Regular', icon: 'kinds/regular.webp', match: (m) => kindOf(m) === 'regular' },
+    { key: 'shadow', label: 'Shadow', icon: 'kinds/shadow.webp', applies: (e) => e.shadow, match: (m) => kindOf(m) === 'shadow' },
+    { key: 'purified', label: 'Purified', icon: 'kinds/purified.webp', applies: (e) => e.shadow, match: (m) => kindOf(m) === 'purified' },
+    { key: 'dynamax', label: 'Dynamax', icon: 'kinds/dynamax.webp', match: (m) => kindOf(m) === 'dynamax' },
+    { key: 'gmax', label: 'Gigantamax', icon: 'kinds/gmax.webp', applies: (e) => !!(window.GOSPRITES_GMAX || {})[e.num], match: (m) => kindOf(m) === 'gmax' },
+    { key: 'shiny', label: 'Shiny', icon: 'kinds/shiny.webp', extra: true, match: (m) => m.shiny },
+    { key: 'lucky', label: 'Lucky', icon: 'kinds/lucky.webp', extra: true, match: (m) => m.lucky },
+    { key: 'bb', label: 'Best Buddy', icon: 'kinds/buddy.webp', extra: true, match: (m) => m.bb },
     // PvP leagues: a role a Pokémon plays, not a kind. They have their own progress line.
-    { key: 'gl', label: 'Great League', league: PvP.LEAGUES[0], applies: (e) => leagueShown(e, PvP.LEAGUES[0]),
+    { key: 'gl', label: 'Great League', icon: 'gbl/great.webp', league: PvP.LEAGUES[0], applies: (e) => leagueShown(e, PvP.LEAGUES[0]),
       match: (m, e) => leagueMatch(m, e, PvP.LEAGUES[0]) },
-    { key: 'ul', label: 'Ultra League', league: PvP.LEAGUES[1], applies: (e) => leagueShown(e, PvP.LEAGUES[1]),
+    { key: 'ul', label: 'Ultra League', icon: 'gbl/ultra.webp', league: PvP.LEAGUES[1], applies: (e) => leagueShown(e, PvP.LEAGUES[1]),
       match: (m, e) => leagueMatch(m, e, PvP.LEAGUES[1]) },
-    { key: 'lc', label: 'Little Cup', league: PvP.LEAGUES[2], applies: (e) => leagueShown(e, PvP.LEAGUES[2]),
+    { key: 'lc', label: 'Little Cup', icon: 'gbl/little.webp', league: PvP.LEAGUES[2], applies: (e) => leagueShown(e, PvP.LEAGUES[2]),
       match: (m, e) => leagueMatch(m, e, PvP.LEAGUES[2]) },
   ];
   // A logged Pokémon fills a league box when it's tagged for that league and its CP fits the cap.
@@ -129,12 +129,21 @@
     });
   }
 
+  // Each kind / league shows as its picture (img/kinds, img/gbl); the name is in the tooltip.
+  function kindIcon(v, cls) {
+    return v.icon ? `<img class="k-ico${cls ? ' ' + cls : ''}" src="img/${v.icon}" alt="" draggable="false">` : v.label;
+  }
+  // A Pokémon or move type as its game icon (img/types), the name in the tooltip
+  function typeIcon(t, cls) {
+    return t ? `<img class="t-ico${cls ? ' ' + cls : ''}" src="img/types/${String(t).toLowerCase()}.webp" alt="${t}" title="${t}" draggable="false">` : '';
+  }
   function cellHTML(e, v) {
     if (!applies(e, v)) return `<span class="cell gap${v.league ? ' lg' : ''}" aria-hidden="true"></span>`; // keeps every kind in its own column
     const st = state(e, v);
     const cls = st.na ? 'na' : st.have ? 'have' : '';
     const badge = st.count ? ` <span class="cnt">${st.count}</span>` : st.have ? '' : '';
-    return `<button class="cell ${cls}${v.league ? ' lg' : ''}" data-id="${e.id}" data-v="${v.key}">${st.have && !st.na ? '✓ ' : ''}${v.label}${badge}</button>`;
+    const tip = `${v.label}${st.na ? ": doesn't exist" : st.have ? ': have' : ''}${st.count ? ` (${st.count} logged)` : ''}`;
+    return `<button class="cell ${cls}${v.league ? ' lg' : ''}" data-id="${e.id}" data-v="${v.key}" title="${tip}" aria-label="${tip}">${kindIcon(v)}${st.have && !st.na ? '<span class="ok">✓</span>' : ''}${badge}</button>`;
   }
 
   function rowHTML(e) {
@@ -226,7 +235,7 @@
     const s = Store.settings();
     const fo = s.finalOnly || {};
     $('variantOpts').innerHTML = `<table class="rules"><tr><th></th><th>Counts</th><th>Fully evolved only</th></tr>` +
-      VARIANTS.map((v) => `<tr><td>${v.label}${v.extra ? ' <span class="hint">(looks only)</span>' : ''}${v.league ? ` <span class="hint">(PvP, ${v.league.cap.toLocaleString()} CP)</span>` : ''}</td>
+      VARIANTS.map((v) => `<tr><td>${kindIcon(v, 'sm')}${v.label}${v.extra ? ' <span class="hint">(looks only)</span>' : ''}${v.league ? ` <span class="hint">(PvP, ${v.league.cap.toLocaleString()} CP)</span>` : ''}</td>
         <td><input type="checkbox" data-sv="${v.key}" ${s.variants[v.key] ? 'checked' : ''} aria-label="${v.label} counts"></td>
         <td>${v.league && v.league.young ? '<span class="hint">unevolved only</span>' : `<input type="checkbox" data-sf="${v.key}" ${fo[v.key] ? 'checked' : ''} ${s.variants[v.key] ? '' : 'disabled'} aria-label="${v.label} fully evolved only">`}</td></tr>`).join('') +
       `</table><p class="hint">You can also change this for a single Pokémon from its own page.</p>`;
@@ -253,6 +262,7 @@
     return `sprites/${encodeURIComponent(src.id)}${fem ? '.f' : ''}${shiny && fl.includes('s') ? '.s' : ''}.webp`;
   }
   window.Catalog = {
+    kindIcon, typeIcon,
     DEX, BYID, VARIANTS, iconSrc, kindOf,
     formsOf: (num) => DEX.filter((e) => e.num === num),
     changed: (ids) => { ids.forEach(refreshRow); progress(); },

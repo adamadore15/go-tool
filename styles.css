@@ -100,7 +100,7 @@ dialog.wide { width: min(760px, calc(100vw - 16px)); max-height: calc(100vh - 32
 .kind-pick { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; display: flex; gap: 6px; align-items: center; }
 .kind-pick:has(input:checked) { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
 .kind { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 4px; background: var(--line); color: var(--ink); }
-.k-shadow { background: #5b3b8c; color: #fff; } .k-purified { background: #e9e1c4; color: #5a4a12; }
+.k-shadow { background: #5b3b8c; color: #fff; } .k-purified { background: #bfe9fb; color: #0d4a66; }
 .k-dynamax { background: #c2185b; color: #fff; } .k-gmax { background: #7b1fa2; color: #fff; }
 .lvhint { grid-column: span 3; align-self: end; }
 @media (max-width: 600px) { .lvhint { grid-column: 1 / -1; } }
@@ -186,3 +186,160 @@ details.counts summary { cursor: pointer; color: var(--accent); }
 .mile { gap: 4px; }
 .mile .m-ico, .mile .r-ico { margin-right: 0; }
 .grid .fmt-pick input { width: auto; }
+/* Catalog boxes as pictures: the kind's icon, a ✓ corner when you have it, the logged count in the other corner */
+.cells { grid-template-columns: repeat(var(--cols, 5), 48px); gap: 6px; }
+.cell { position: relative; width: 48px; height: 48px; min-width: 0; padding: 6px; display: grid; place-items: center; overflow: visible; }
+.cell .k-ico { width: 32px; height: 32px; object-fit: contain; filter: grayscale(1) brightness(.9); opacity: .6; transition: opacity .15s, filter .15s; }
+.cell:hover .k-ico { opacity: .85; }
+.cell.have .k-ico { filter: none; opacity: 1; }
+.cell.na .k-ico { opacity: .2; }
+.cell.na::after { content: ''; position: absolute; left: 8px; right: 8px; top: 50%; border-top: 2px solid var(--na-ink); transform: rotate(-35deg); }
+.cell .ok { position: absolute; top: -6px; left: -6px; width: 16px; height: 16px; border-radius: 50%; background: #fff; color: var(--have);
+  font-size: 11px; line-height: 16px; font-weight: 700; text-align: center; box-shadow: 0 0 0 1px var(--have); }
+.cell.lg .ok { color: #6b4fc4; box-shadow: 0 0 0 1px #6b4fc4; }
+.cell .cnt { position: absolute; bottom: -6px; right: -6px; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 8px; background: var(--panel);
+  color: var(--ink); border: 1px solid var(--line); font-size: 10px; line-height: 14px; text-align: center; }
+.k-ico.sm { width: 20px; height: 20px; object-fit: contain; vertical-align: middle; margin-right: 6px; }
+@media (max-width: 600px) { .cells { grid-template-columns: repeat(var(--cols, 5), minmax(0, 40px)); gap: 4px; width: 100%; } .cell { width: 100%; height: auto; aspect-ratio: 1; padding: 3px; } .cell .k-ico { width: 100%; height: 100%; max-width: 28px; max-height: 28px; } }
+.cell[data-v=gmax]:not(.have) .k-ico { filter: grayscale(1) brightness(2.4); }  /* the filled G-Max mark is dark once greyed */
+/* type icons (img/types) */
+.t-ico { width: 18px; height: 18px; vertical-align: -4px; margin-right: 4px; }
+.t-ico.sm { width: 14px; height: 14px; vertical-align: -2px; margin-right: 3px; }
+.types .type { white-space: nowrap; } .types .type + .type { margin-left: 10px; }
+.moves { display: flex; flex-direction: column; gap: 2px; }
+.mv-line { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.moves .move { white-space: nowrap; }
+.mv-t { color: var(--muted); font-weight: normal; }
+.ico-wrap { position: relative; flex: none; display: inline-block; line-height: 0; }
+.shiny-mark { position: absolute; top: -4px; right: -6px; width: 20px; height: 20px; filter: drop-shadow(0 0 2px rgba(0,0,0,.8)); }
+/* marks on a logged Pokémon's picture: shiny top right, lucky bottom left, Best Buddy bottom right; Shadow / Purified Pokémon get a dark / white aura */
+.ico-wrap[class*=aura-]::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
+.ico-wrap.aura-purified::before { background: radial-gradient(circle, rgba(255,255,255,.7) 0%, rgba(255,255,255,.3) 50%, transparent 72%); }
+.ico-wrap.aura-shadow::before { background: radial-gradient(circle, rgba(20,0,35,.95) 0%, rgba(95,35,140,.75) 45%, rgba(95,35,140,.25) 60%, transparent 72%); }
+.ico-wrap .ico { position: relative; }
+.mark { position: absolute; width: 20px; height: 20px; filter: drop-shadow(0 0 2px rgba(0,0,0,.8)); }
+.shiny-mark { top: -4px; right: -6px; }
+.lucky-mark { bottom: -4px; left: -6px; filter: sepia(1) saturate(4) hue-rotate(5deg) brightness(1.1) drop-shadow(0 0 2px rgba(0,0,0,.8)); }
+.bb-mark { bottom: -4px; right: -6px; }
+.bb-ribbon { width: 20px; height: 20px; vertical-align: -4px; margin-right: 4px; }
+/* level bar on a logged Pokémon's card (purple = max level / Master League, green LC, blue GL, yellow UL) */
+.lv-row { display: flex; align-items: center; gap: 8px; margin: 2px 0 2px; }
+.lv-bar { flex: 1; max-width: 220px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.lv-bar i { display: block; height: 100%; border-radius: 3px; background: var(--bar); }
+.lv-bar.ml { --bar: #9b6cf2; } .lv-bar.gl { --bar: #3d8bfd; } .lv-bar.ul { --bar: #f2c230; } .lv-bar.lc { --bar: #3fbf6a; }
+.lv-bar.full i { box-shadow: 0 0 6px var(--bar); }
+.lv-txt { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.lv-txt b { color: var(--ink); }
+.max-moves .move b { color: var(--ink); font-weight: 600; }
+/* Max moves box (Max Battles only), Dynamax pink, with Metroid-style energy tanks for levels 1-3 */
+.max-box { margin: 4px 0 2px; padding: 6px 10px 8px; border: 1px solid #e0408a; border-radius: 8px; max-width: 320px;
+  background: linear-gradient(135deg, rgba(224,64,138,.16), rgba(224,64,138,.04)); }
+.mx-head { display: flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #f27db3; margin-bottom: 3px; }
+.mx-head img { width: 14px; height: 14px; }
+.mx-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 0; font-size: 13px; color: var(--ink); }
+.mx-row.locked .mx-name { opacity: .5; }
+.mx-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tanks { display: flex; gap: 3px; flex: none; }
+.tanks i { width: 16px; height: 11px; transform: skewX(-20deg); border: 1px solid #c03a7c; background: rgba(0,0,0,.35); border-radius: 1px; }
+.tanks i.on { background: linear-gradient(#ff8fcb, #d9338a); border-color: #ff9fd2; box-shadow: 0 0 5px rgba(255,90,170,.6); }
+/* Mega / Primal level pips, top right of a logged Pokémon's card */
+.mon-card { position: relative; }
+.mega-pips { position: absolute; top: 8px; right: 10px; display: flex; gap: 3px; }
+.mega-pips i { width: 20px; height: 20px; border-radius: 50%; background: #5a5d66; display: grid; place-items: center; }
+.mega-pips i img { width: 13px; height: 13px; opacity: .75; }
+.mega-pips i.on { background: #e84a85; } .mega-pips i.on img { opacity: 1; }
+.mega-pips.primal-alpha i.on { background: #2f7fe0; }
+.mega-pips.primal-omega i.on { background: #e0462f; }
+/* PvP league marks under the picture: league icon + rank pill */
+.mon-side { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: none; width: 56px; }
+.lg-marks { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.lg-mark { position: relative; display: block; width: 30px; height: 30px; }
+.lg-mark img { width: 30px; height: 30px; object-fit: contain; }
+.lg-mark b { position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); padding: 0 4px; min-width: 16px; text-align: center;
+  font-size: 10px; line-height: 14px; font-weight: 700; color: #fff; background: #6b4fc4; border-radius: 7px; box-shadow: 0 0 0 1.5px var(--bg); white-space: nowrap; }
+.lg-mark.over img { filter: grayscale(1); opacity: .5; } .lg-mark.over b { background: #c0392b; }
+.lg-mark.great b { background: #3d8bfd; } .lg-mark.ultra b { background: #f2c230; color: #2a2100; } .lg-mark.little b { background: #3fbf6a; }
+.lg-mark.over b { background: #c0392b; color: #fff; }
+/* smaller league icon with the rank pill beside it (Lee, 2026-11-29) */
+.mon-side { width: 62px; }
+.lg-marks { align-items: flex-start; gap: 5px; }
+.lg-mark { display: flex; align-items: center; gap: 3px; width: auto; height: 18px; }
+.lg-mark img { width: 18px; height: 18px; }
+.lg-mark b { position: static; transform: none; box-shadow: none; padding: 0 4px; }
+/* one league mark per card, in the picture's column, in line with the level bar: rank pill then icon */
+.lg-slot { flex: none; width: 62px; margin-left: -72px; margin-right: 2px; display: flex; justify-content: flex-end; }
+.lv-row .lg-mark { display: flex; align-items: center; gap: 3px; height: 18px; }
+.lv-row .lg-mark img { width: 18px; height: 18px; }
+/* logged Pokémon card as a grid (2026-11-29): wider left column for picture, league mark and IV bars */
+.mon-card { display: grid; grid-template-columns: 118px minmax(0, 1fr); grid-template-areas: "pic head" "lg bar" "iv rest";
+  column-gap: 12px; row-gap: 4px; align-items: start; padding: 10px; }
+.c-pic { grid-area: pic; justify-self: center; } .c-head { grid-area: head; min-width: 0; }
+.c-lg { grid-area: lg; justify-self: end; align-self: center; } .c-bar { grid-area: bar; align-self: center; min-width: 0; }
+.c-iv { grid-area: iv; } .c-rest { grid-area: rest; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.mon-card:has(.mega-pips) .c-head { padding-right: 72px; }
+.c-pic .ico { width: 64px; height: 64px; }
+.c-bar .lv-row { margin: 0; } .c-bar .lv-bar { max-width: none; }
+.c-lg .lg-mark { display: flex; align-items: center; gap: 3px; height: 18px; }
+.c-lg .lg-mark img { width: 18px; height: 18px; }
+/* IV bars, the game's appraisal style */
+.iv-bars { display: flex; flex-direction: column; gap: 3px; margin-top: 2px; }
+.iv-row { display: grid; grid-template-columns: 24px 1fr 16px; align-items: center; gap: 4px; font-size: 10px; color: var(--muted); }
+.iv-row b { color: var(--ink); font-size: 11px; text-align: right; }
+.iv-bar { position: relative; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.iv-bar i { display: block; height: 100%; background: #f0a33c; border-radius: 3px; }
+.iv-bar.max i { background: #e8564f; }
+.iv-bar::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent calc(33.33% - 1px), var(--bg) calc(33.33% - 1px), var(--bg) 33.33%, transparent 33.33%, transparent calc(66.66% - 1px), var(--bg) calc(66.66% - 1px), var(--bg) 66.66%, transparent 66.66%); }
+.mon-card { align-content: start; }
+.tanks { gap: 2px; } .tanks i { width: 12px; height: 10px; }
+.mx-row { gap: 6px; }
+/* 2026-11-29 v2: Mega pips under the picture, league mark at the right end of the level bar row, name on one line */
+.mon-card:has(.mega-pips) .c-head { padding-right: 0; }
+.c-lg { justify-self: center; }
+.c-lg .mega-pips { position: static; }
+.c-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c-bar .lv-row { gap: 6px; }
+.c-bar .lv-txt { font-size: 11px; }
+.c-bar .lg-mark { display: flex; align-items: center; gap: 3px; height: 18px; flex: none; }
+.c-bar .lg-mark img { width: 18px; height: 18px; }
+.mon-card { grid-template-areas: "pic head" "pic bar" "lg rest" "iv rest"; grid-template-rows: auto auto auto 1fr; }
+.c-pic { align-self: center; }
+/* 2026-11-29 v3: IV bars under the picture, Mega pips under them */
+.c-lg { justify-self: stretch; align-self: start; }
+.c-iv { justify-self: center; margin-top: 4px; }
+.c-iv .mega-pips { position: static; }
+/* 2026-11-29 v4: each IV bar in line with a move (fast, charged, second charged) */
+.mon-card { grid-template-areas: "pic head" "pic bar" "stats stats" "iv rest"; grid-template-rows: auto auto auto 1fr; }
+.c-stats { grid-area: stats; display: grid; grid-template-columns: 118px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: center; }
+.st-iv, .st-mv { min-height: 24px; display: flex; align-items: center; min-width: 0; }
+.st-iv .iv-row { width: 100%; }
+.st-mv .move { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 2026-11-29 v5: Mega pips on the CP line; Max Battles box full width, three moves side by side, tanks under each name */
+.mon-stats { display: flex; align-items: center; gap: 10px; }
+.mon-stats .mega-pips { position: static; }
+.mon-card { grid-template-areas: "pic head" "pic bar" "stats stats" "max max" "rest rest"; grid-template-rows: auto auto auto auto 1fr; }
+.c-max { grid-area: max; } .c-max .max-box { max-width: none; margin: 2px 0 0; }
+.c-rest:empty { display: none; }
+.mx-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mx-cols .mx-row { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 5px; padding: 0; }
+.mx-cols .mx-name { display: flex; align-items: center; min-width: 0; max-width: 100%; }
+.mx-cols .mx-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mx-cols .mx-name .t-ico { flex: none; }
+.mx-cols .tanks { padding-left: 22px; } .mx-cols .tanks i { width: 16px; height: 10px; }
+.mx-cols { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); }
+.mx-cols .mx-name > span { white-space: normal; line-height: 1.15; }
+.mx-cols { grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 8px; }
+.mx-cols .mx-row { font-size: 12px; }
+.mx-cols .mx-name > span { white-space: nowrap; }
+.mx-cols .mx-name .t-ico { width: 16px; height: 16px; margin-right: 3px; }
+.mx-cols .tanks { padding-left: 19px; }
+@media (max-width: 600px) { .mx-cols { grid-template-columns: repeat(3, minmax(0, auto)); } .mx-cols .mx-name > span { white-space: normal; } }
+
+/* gender beside the name, in a lighter tone */
+.c-name .sex { font-weight: 400; opacity: .55; }
+/* Dynamax / Gigantamax: a glow that follows the Pokémon's outline (pink as the Dynamax tag; deeper red for G-Max) */
+.ico-wrap.aura-dynamax::before, .ico-wrap.aura-gmax::before { content: none; }
+.ico-wrap.aura-dynamax .ico { filter: drop-shadow(0 0 1.5px rgba(255,61,139,.85)) drop-shadow(0 0 5.5px rgba(233,30,99,.6)) drop-shadow(0 0 8px rgba(233,30,99,.3)); }
+.ico-wrap.aura-gmax .ico { filter: drop-shadow(0 0 1.5px rgba(255,42,42,.85)) drop-shadow(0 0 5.5px rgba(213,0,0,.6)) drop-shadow(0 0 8px rgba(180,0,0,.35)); }
+/* every card the same height: an invisible Max Battles box when there is none, and equal grid rows */
+.c-max.ph { visibility: hidden; }
+.mon-list { grid-auto-rows: 1fr; }

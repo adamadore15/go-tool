@@ -32,7 +32,8 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 | `gbl-data.js` | `GBL_DATA`: rating milestones (Ace 2,000 / Veteran 2,500 / Expert 2,750 / Legend 3,000), formats with rules (`types`, `banTypes`, `ban`, `note` = a rule Lee judges), and hand-kept seasons (`blocks: [[start, end, [format keys]]]`, Lee's calendar days; weeks switch at 1 PM PST = 3 PM Honduras, so a switch day offers both weeks). Add each new season here from its pokemongo.com news page, or Lee pastes it in the tool. |
 | `gbl.js` | `GBL`: the Battle League tab. Season page (tiles, SVG rating chart with milestone lines/markers, rank dates, by-format and by-team tables, sets by day, schedule), Roster page (ticked Pokémon for the format's league, by `PvP.ready`, filtered by the format's type rules), log-a-set dialog, "Add a season" paste parser (`parseSchedule`). Records only, no team advice. |
 | `img/gbl/` | Battle League pictures, 96px trimmed WebP. This season's format icons (`great-mega`, `ultra-mega`, `master-mega`, `master`, `mountain`, `fighting`, `jungle`, `love`, `mega-catch`, `gocs`) come from the season's pokemongo.com news page (images on `lh3.googleusercontent.com`, allowed in the cloud environment). League icons (`great`, `ultra`, `little`), `holiday`, rank shields `rank-1..4` (`CombatRank00-03`, number drawn on top in the page) and the `ace`/`veteran`/`expert`/`legend` badges (`special_combat_rank_1-4`) come from PokeMiners `pogo_assets` "Images/Combat". A format names its picture with `icon` in `gbl-data.js`; without one it shows its league's icon. |
-| `moves.js` | **generated** `GOMOVES` (`{n, t, f, pve:[power, energy, ms], pvp:[power, energy, turns]}`) + `GOCPM` (CP multiplier per whole level) |
+| `moves.js` | **generated** `GOMOVES` (`{n, t, f, pve:[power, energy, ms], pvp:[power, energy, turns]}`) + `GOCPM` (CP multiplier per whole level) + `GOMAX` (Max Attack names: `types` = Max move per fast-move type from `BREAD_MOVE_MAPPING_SETTINGS`; `species` = G-Max move per Gigantamax (`gmax: true`) or signature move (Crowned Zacian/Zamazenta, Eternatus) from `SOURDOUGH_MOVE_MAPPING_SETTINGS`; names built from each `VN_BM_*` move's `vfxName`, multi-word ones spelled out in `MAX_WORDS` in `build_dex.py`) |
+| `img/kinds/`, `img/types/` | Catalog box icons per kind (Poké Ball, Shadow, Purified, Shiny, Lucky from PokeMiners; Dynamax, G-Max and the Best Buddy ribbon supplied by Lee) and the 18 type icons (PokeMiners `Images/Types/POKEMON_TYPE_*`). Lee prefers to find a missing asset themselves rather than get a drawn stand-in, so ask first. |
 | `tools/build_dex.py` | rebuilds `dex.js` from the game master |
 | `sprites/` | **generated** GO icons, 96px WebP: `{id}.webp`, `{id}.s.webp` (shiny), `index.js` (`window.GOSPRITES = {id: flags}`, n/s = normal/shiny, f/g = female normal/shiny `{id}.f[.s].webp`; `GOSPRITES_GMAX = {dex: 'ns'}` for `gmax-{dex}.webp`; the G-Max box only shows for those species). Entries without their own icon show their species' main icon. |
 | `tools/fetch_sprites.py` | fetches icons from PokeMiners `pogo_assets` ("Images/Pokemon - 256x256/Addressable Assets": `pm{dex}[.f{FORM}|.c{COSTUME}][.s].icon.png`). Lists files via a blob-less git clone, trims margins, saves WebP. `--retry` re-tries entries without icons. |
@@ -50,6 +51,7 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 - Entries come from `pokemonSettings` rows (so unreleased species like Basculegion are left out). `cat` is
   `base` / `regional` / `form` / `costume`; costume = `isCostume` flag or a year in the form name. `_S`,
   `_SHADOW`, `_PURIFIED` form rows are dropped. `shadow` = species has a shadow form (drives Shadow/Purified boxes).
+- Shadow Pokémon can't Mega Evolve: no Mega level field or circles for `kind: shadow` (`canMega` in pokemon.js).
 - `primal` (Kyogre/Groudon: their Mega level is shown as "Primal level") and `sm` (species can reach Mega level 4,
   "Super Max", from `MEGA_EVOLUTION_LEVEL_4_*` templates; added to the game a few at a time) come from the game master.
 - Max moves on a Regular Pokémon: `maxMoves: true` in `dex-extra.js` (Crowned Zacian/Zamazenta, Eternatus).
@@ -70,7 +72,9 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 - **Little Cup** (`lc`, 500 CP, min 475) comes after Ultra League. Only Pokémon that haven't evolved and still can:
   `fs` (first stage, no `parentPokemonId`, from `build_dex.py`) and `fe === false` (`PvP.allowed`). So Pikachu (from Pichu)
   and Ivysaur are out. It ignores "fully evolved only". **No IV rank for Little Cup** (Lee's call, `noRank`).
-- The log form shows each league's IV rank live once all three IVs are in; cards show badges like "GL #37".
+- The log form shows each league's IV rank live once all three IVs are in. Since 2026-11-29 a Pokémon is kept for **one** league
+  (radio buttons, `m.leagues` holds at most one; older saves with several keep the lowest-cap one it's under on next edit).
+  Cards show that league's icon with a rank pill next to the level bar, which follows the same league (`mainLeague`).
 - **Best Buddy** (`m.bb`, Looks): ranked among level-51 spreads (`PvP.rank(..., bb)`), with the level-50 rank shown beside it;
   its auto-count uses the level-51 max CP. The level reading also tries the CP as a buddy-boosted one (`levelOptions`).
   Optional "Best Buddy" box in Settings (extra, off by default).

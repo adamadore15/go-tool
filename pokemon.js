@@ -151,7 +151,7 @@ window.MonPage = (function () {
         <div class="mon-stats">${m.cp ? `<b>CP ${m.cp}</b>` : ''}${iv ? `${m.cp ? ' · ' : ''}${pct}% (${iv.join('/')})` : ''}</div>
         ${levelBar(e, m)}
         ${moves ? `<div class="hint moves">${moves}</div>` : ''}
-        ${maxm ? `<div class="hint moves max-moves">${maxm}</div>` : ''}
+        ${maxm}
         ${badges.length + lg.length + tags.length ? `<div class="badges">${badges.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}${lg.map((b) => `<span class="tag lg">${esc(b)}</span>`).join('')}${tags.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}</div>` : ''}
         ${m.notes ? `<div class="hint notes">${esc(m.notes)}</div>` : ''}
       </div></button>`;
@@ -200,12 +200,16 @@ window.MonPage = (function () {
     }).join('');
   }
   // short card badges: "GL #37" for the leagues it's for (or counts for on its own)
+  // Max moves, in a Dynamax-coloured box (Max Battles only): each with its icon and 3 "energy tank" segments for its level
   function maxLine(e, kind, m) {
-    const a = maxAttack(e, kind, m.fast), lv = (x) => (x ? `Lv ${x}` : '—');
-    const one = ([n, x]) => `<span class="move">${n} <b>${lv(x)}</b></span>`;
-    // Max Attack on its own line, Max Guard and Max Spirit on the next (like fast / charged moves)
-    return `<div class="mv-line">${one([a ? `${Catalog.typeIcon(a.t)}${a.n}` : 'Max Attack', m.maxMoves[0]])}</div>
-      <div class="mv-line">${one(['Max Guard', m.maxMoves[1]])}${one(['Max Spirit', m.maxMoves[2]])}</div>`;
+    const a = maxAttack(e, kind, m.fast);
+    const row = (ico, n, x) => `<div class="mx-row${x ? '' : ' locked'}" title="${n}: ${x ? 'level ' + x : 'not unlocked'}">
+      <span class="mx-name">${ico}${n}</span><span class="tanks">${[1, 2, 3].map((i) => `<i class="${i <= x ? 'on' : ''}"></i>`).join('')}</span></div>`;
+    const img = (f) => `<img class="t-ico" src="img/kinds/${f}.webp" alt="">`;
+    return `<div class="max-box"><div class="mx-head"><img src="img/kinds/dynamax.webp" alt="">Max Battles</div>
+      ${row(a ? Catalog.typeIcon(a.t) : img('dynamax'), a ? a.n : 'Max Attack', Number(m.maxMoves[0]) || 0)}
+      ${row(img('max-guard'), 'Max Guard', Number(m.maxMoves[1]) || 0)}
+      ${row(img('max-spirit'), 'Max Spirit', Number(m.maxMoves[2]) || 0)}</div>`;
   }
 
   // Level bar under the CP: how far along it is toward its top level, like the CP arc in the game.
@@ -286,7 +290,7 @@ window.MonPage = (function () {
         <div class="lg-box" id="lgBox">${leagueHTML(e, m)}</div>
         <div class="grid four">
           ${e.mega ? `<label>${tempLabel(e)} level<select name="mega">${MEGA.slice(0, e.sm ? 5 : 4).map((x, i) => opt(i, x || 'None yet', Number(m.mega) === i)).join('')}</select></label>` : ''}
-          ${hasMaxMoves(e, m.kind) ? ['Max Attack', 'Max Guard', 'Max Spirit'].map((n, i) => `<label title="${n}"><span${i ? '' : ' id="maxName"'}>${i ? n : maxName(e, m)}</span><select name="mm${i}">${[0, 1, 2, 3].map((x) => opt(x, x ? 'Level ' + x : 'Not unlocked', Number(m.maxMoves[i]) === x)).join('')}</select></label>`).join('') : ''}
+          ${hasMaxMoves(e, m.kind) ? ['Max Attack', 'Max Guard', 'Max Spirit'].map((n, i) => `<label title="${n}"><span${i ? '' : ' id="maxName"'}>${i ? `<img class="t-ico sm" src="img/kinds/${['', 'max-guard', 'max-spirit'][i]}.webp" alt="">${n}` : maxName(e, m)}</span><select name="mm${i}">${[0, 1, 2, 3].map((x) => opt(x, x ? 'Level ' + x : 'Not unlocked', Number(m.maxMoves[i]) === x)).join('')}</select></label>`).join('') : ''}
         </div>
         <h3>Notes</h3>
         <div class="grid">

@@ -343,3 +343,17 @@ details.counts summary { cursor: pointer; color: var(--accent); }
 /* every card the same height: an invisible Max Battles box when there is none, and equal grid rows */
 .c-max.ph { visibility: hidden; }
 .mon-list { grid-auto-rows: 1fr; }
+/* 2026-11-30: several Megas (Charizard / Mewtwo / Raichu X and Y): one row of pips each, stacked in the top-right
+   corner, led by the Mega's letter (Lee picked this) */
+.mon-stats b { white-space: nowrap; }
+.mega-pips.multi { position: absolute; top: 8px; right: 10px; flex-direction: column; align-items: flex-end; gap: 3px; }
+.mon-card:has(.mega-pips.multi) .c-head { padding-right: 92px; }
+.mg-row { display: flex; align-items: center; gap: 3px; }
+.mg-k { font-size: 12px; font-weight: 800; color: #e84a85; min-width: 12px; text-align: center; }
+label .mg-ico { width: 18px; height: 18px; margin-right: 4px; vertical-align: middle; }
+/* 2026-11-30: at-a-glance marks on Catalog boxes: gold border = fully trained, gold #rank tag = top league rank */
+.cell.trained { box-shadow: 0 0 0 2.5px #e6b422; }
+.top-rk { position: absolute; bottom: -7px; left: -6px; padding: 0 4px; height: 15px; border-radius: 8px; background: linear-gradient(#ffe27a, #e6b422);
+  color: #2a2100; font-size: 10px; line-height: 15px; font-weight: 800; box-shadow: 0 0 0 1.5px var(--bg); white-space: nowrap; }
+.top-rk.demo { position: static; display: inline-block; vertical-align: middle; }
+.top-set input { width: 70px; margin: 0 4px; }

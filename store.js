@@ -12,6 +12,7 @@ window.Store = (function () {
       cats: { base: true, regional: true, form: false, costume: false },
       finalOnly: { gl: true, ul: true },  // kind -> true: only counts on fully evolved Pokémon
       species: {},    // dex number -> { kind: 'on' | 'off' }, per-species choice from the species page
+      topRank: 100,   // league boxes get a "top rank" mark when their Pokémon's IV rank is this or better
     },
     // owned[entryId][variant] = 1 (have it, ticked by hand) or 'na' (doesn't exist in the game)
     owned: {},
@@ -38,6 +39,7 @@ window.Store = (function () {
     // leagues (added 2026-11-28) start as "fully evolved only" so there's no GL box on every Caterpie
     for (const k of ['gl', 'ul']) if (!(k in out.settings.finalOnly)) out.settings.finalOnly[k] = true;
     out.settings.species = (s.settings || {}).species || {};
+    if ((s.settings || {}).topRank) out.settings.topRank = s.settings.topRank;
     out.owned = s.owned || {};
     out.mons = s.mons || [];
     out.gbl = Object.assign({ sets: [], seasons: [] }, s.gbl || {});

@@ -21,11 +21,10 @@
     { key: 'lc', label: 'Little Cup', icon: 'gbl/little.webp', league: PvP.LEAGUES[2], applies: (e) => leagueShown(e, PvP.LEAGUES[2]),
       match: (m, e) => leagueMatch(m, e, PvP.LEAGUES[2]) },
   ];
-  // A logged Pokémon fills a league box when it's tagged for that league and its CP fits the cap.
-  // If the species can never go over the cap (e.g. Umbreon for Ultra League), any one you've logged counts.
-  // A species below the league's minimum max CP only gets the box once one of its logged Pokémon is ticked for it.
+  // A league box fills only from a logged Pokémon you've picked for that league (and whose CP fits the cap);
+  // nothing fills it on its own, and it can't be ticked by hand (Lee, 2026-11-30).
+  // A species below the league's minimum max CP only gets the box once one of its logged Pokémon is picked for it.
   function leagueMatch(m, e, L) {
-    if (PvP.fits(e, L) && PvP.maxCP(e, m.bb) <= L.cap) return true;
     const cpOk = m.cp === '' || m.cp == null || Number(m.cp) <= L.cap;
     return (m.leagues || []).includes(L.tag) && cpOk;
   }
@@ -41,7 +40,14 @@
   const PAGE = 120;
   const X = window.GODEX_EXTRA || {};
   const hidden = new Set(X.hide || []);
-  const DEX = window.GODEX.concat(X.add || []).filter((e) => !hidden.has(e.id))
+  // costumes that only exist as icons (old event costumes the game data no longer lists, see fetch_sprites.py):
+  // a copy of the species' main entry under the costume's own id
+  const firstOf = {};
+  window.GODEX.forEach((e) => { if (e.cat === 'base' && !firstOf[e.num]) firstOf[e.num] = e; });
+  const known = new Set(window.GODEX.concat(X.add || []).map((e) => e.id));
+  const iconCostumes = Object.entries(window.GOCOSTUMES || {}).filter(([id, c]) => !known.has(id) && firstOf[c[0]])
+    .map(([id, [num, form, noEvolve]]) => Object.assign({}, firstOf[num], { id, form, cat: 'costume', fe: noEvolve || firstOf[num].fe, fromIcon: true }));
+  const DEX = window.GODEX.concat(X.add || [], iconCostumes).filter((e) => !hidden.has(e.id))
     .map((e) => Object.assign({ form: '', cat: 'base', types: [], shadow: false, mega: false }, e, (X.fix || {})[e.id]));
   DEX.sort((a, b) => a.num - b.num);
   const BYID = {};
@@ -61,12 +67,11 @@
     const cur = mainIcon[e.num];
     if (!cur || (e.cat === 'base' && cur.cat !== 'base')) mainIcon[e.num] = e;
   });
+  // the list always shows the regular (non-shiny) picture (Lee, 2026-11-30)
   function iconHTML(e) {
-    const own = SPR[e.id] ? e : null;
-    const src = own || mainIcon[e.num];
+    const src = SPR[e.id] ? e : mainIcon[e.num];
     if (!src) return `<span class="ico none">#${e.num}</span>`;
-    const shiny = (Store.get(e.id, 'shiny') === 1 || monsOf(e.id).some((m) => m.shiny)) && (SPR[src.id] || '').includes('s');
-    return `<img class="ico" loading="lazy" alt="" src="sprites/${encodeURIComponent(src.id)}${shiny ? '.s' : ''}.webp"${shiny ? ' title="Shiny"' : ''}>`;
+    return `<img class="ico" loading="lazy" alt="" src="sprites/${encodeURIComponent(src.id)}.webp">`;
   }
 
   // Which boxes count, in order of priority:
@@ -96,10 +101,28 @@
 
   // a box is "have" when ticked by hand or when a logged Pokémon matches it
   function monsOf(id) { return Store.mons().filter((m) => m.entry === id); }
+  // League boxes ignore hand ticks (older saves may have some; they're kept in the save but no longer count).
   function state(e, v) {
     const manual = Store.get(e.id, v.key);
-    const count = monsOf(e.id).filter((m) => v.match(m, e)).length;
-    return { na: manual === 'na', count, have: manual === 1 || count > 0 };
+    const mons = monsOf(e.id).filter((m) => v.match(m, e));
+    const count = mons.length;
+    return { na: manual === 'na', count, mons, have: (manual === 1 && !v.league) || count > 0 };
+  }
+  // At-a-glance marks on a box (Lee, 2026-11-30), from the logged Pokémon that fill it:
+  //   top:     a league box whose Pokémon has an IV rank at or under the "top rank" setting (default 100)
+  //   trained: one of them is fully powered up for its job (MonPage.trained: battle-ready for its league, else level 50)
+  function marks(e, v, st) {
+    const out = { top: null, trained: false };
+    if (!st.count || !window.MonPage) return out;
+    const limit = Number(Store.settings().topRank) || 100;
+    for (const m of st.mons) {
+      if (v.league && !v.league.noRank) {
+        const r = MonPage.rankFor(e, m, v.league);
+        if (r && r.rank <= limit && (!out.top || r.rank < out.top)) out.top = r.rank;
+      }
+      if (MonPage.trained(e, m, v.league)) out.trained = true;
+    }
+    return out;
   }
 
   // a box counts toward completion if the variant applies and isn't marked "doesn't exist"
@@ -140,10 +163,14 @@
   function cellHTML(e, v) {
     if (!applies(e, v)) return `<span class="cell gap${v.league ? ' lg' : ''}" aria-hidden="true"></span>`; // keeps every kind in its own column
     const st = state(e, v);
-    const cls = st.na ? 'na' : st.have ? 'have' : '';
+    const mk = st.na ? {} : marks(e, v, st);
+    const cls = (st.na ? 'na' : st.have ? 'have' : '') + (mk.trained ? ' trained' : '') + (mk.top ? ' top' : '');
     const badge = st.count ? ` <span class="cnt">${st.count}</span>` : st.have ? '' : '';
-    const tip = `${v.label}${st.na ? ": doesn't exist" : st.have ? ': have' : ''}${st.count ? ` (${st.count} logged)` : ''}`;
-    return `<button class="cell ${cls}${v.league ? ' lg' : ''}" data-id="${e.id}" data-v="${v.key}" title="${tip}" aria-label="${tip}">${kindIcon(v)}${st.have && !st.na ? '<span class="ok">✓</span>' : ''}${badge}</button>`;
+    const tip = `${v.label}${st.na ? ": doesn't exist" : st.have ? ': have' : ''}${st.count ? ` (${st.count} logged)` : ''}`
+      + `${mk.top ? ` · IV rank #${mk.top}` : ''}${mk.trained ? ' · fully trained' : ''}${v.league && !st.count && !st.na ? ' · pick a logged one for this league on its page' : ''}`;
+    const ok = st.have && !st.na ? '<span class="ok">✓</span>' : '';
+    const top = mk.top ? `<span class="top-rk">#${mk.top}</span>` : '';
+    return `<button class="cell ${cls}${v.league ? ' lg' : ''}" data-id="${e.id}" data-v="${v.key}" title="${tip}" aria-label="${tip}">${kindIcon(v)}${ok}${top}${badge}</button>`;
   }
 
   function rowHTML(e) {
@@ -193,6 +220,7 @@
     if (naMode) Store.set(id, v, cur === 'na' ? null : 'na');
     else if (cur === 'na') return; // greyed out: only changeable in "doesn't exist" mode
     else if (state(e, VARIANTS.find((x) => x.key === v)).count) { MonPage.open(e); return; } // filled by logged Pokémon
+    else if (VARIANTS.find((x) => x.key === v).league) { MonPage.open(e); return; } // leagues fill only from a picked Pokémon
     else Store.set(id, v, cur === 1 ? null : 1);
     refreshRow(id);
     progress();
@@ -238,7 +266,10 @@
       VARIANTS.map((v) => `<tr><td>${kindIcon(v, 'sm')}${v.label}${v.extra ? ' <span class="hint">(looks only)</span>' : ''}${v.league ? ` <span class="hint">(PvP, ${v.league.cap.toLocaleString()} CP)</span>` : ''}</td>
         <td><input type="checkbox" data-sv="${v.key}" ${s.variants[v.key] ? 'checked' : ''} aria-label="${v.label} counts"></td>
         <td>${v.league && v.league.young ? '<span class="hint">unevolved only</span>' : `<input type="checkbox" data-sf="${v.key}" ${fo[v.key] ? 'checked' : ''} ${s.variants[v.key] ? '' : 'disabled'} aria-label="${v.label} fully evolved only">`}</td></tr>`).join('') +
-      `</table><p class="hint">You can also change this for a single Pokémon from its own page.</p>`;
+      `</table><p class="hint">You can also change this for a single Pokémon from its own page. League boxes fill only from a logged Pokémon you pick for that league.</p>
+      <label class="top-set">League boxes get a gold <span class="top-rk demo">#</span> mark when the Pokémon picked for them has an IV rank of
+        <input type="number" min="1" max="4096" data-st="topRank" value="${Number(s.topRank) || 100}" aria-label="Top rank"> or better.</label>
+      <p class="hint">A gold border means it's fully trained: battle-ready for its league, or level 50.</p>`;
     $('catOpts').innerHTML = CATS.map((c) => `<label><input type="checkbox" data-sc="${c.key}" ${s.cats[c.key] ? 'checked' : ''}> ${c.label}</label>`).join('');
     const m = window.GODEX_META || {};
     $('dexInfo').textContent = `Pokémon list: ${m.count} entries from the ${m.source}` + (m.gameData ? `, game data dated ${m.gameData}` : '') + `. Built ${m.built}.`;
@@ -291,7 +322,8 @@
       if (t.dataset.sv) s.variants[t.dataset.sv] = t.checked;
       if (t.dataset.sf) (s.finalOnly = s.finalOnly || {})[t.dataset.sf] = t.checked;
       if (t.dataset.sc) s.cats[t.dataset.sc] = t.checked;
-      if (t.dataset.sv || t.dataset.sf || t.dataset.sc) { Store.settingsChanged(); render(); if (t.dataset.sv) settingsUI(); }
+      if (t.dataset.st) s.topRank = Math.max(1, Math.min(4096, Number(t.value) || 100));
+      if (t.dataset.sv || t.dataset.sf || t.dataset.sc || t.dataset.st) { Store.settingsChanged(); render(); if (t.dataset.sv) settingsUI(); }
     });
     $('exportBtn').addEventListener('click', () => {
       const a = document.createElement('a');

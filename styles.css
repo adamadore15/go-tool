@@ -357,3 +357,14 @@ label .mg-ico { width: 18px; height: 18px; margin-right: 4px; vertical-align: mi
   color: #2a2100; font-size: 10px; line-height: 15px; font-weight: 800; box-shadow: 0 0 0 1.5px var(--bg); white-space: nowrap; }
 .top-rk.demo { position: static; display: inline-block; vertical-align: middle; }
 .top-set input { width: 70px; margin: 0 4px; }
+/* 2026-11-30: display filters under the search bar: generations, and "only Pokémon that have this box" */
+.filters { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 4px; }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.chips-lbl { font-size: 12px; color: var(--muted); width: 34px; }
+.chip { border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 12px; border-radius: 99px;
+  padding: 3px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; min-width: 34px; justify-content: center; }
+.chip:hover { border-color: var(--accent); }
+.chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chip .k-ico { width: 16px; height: 16px; object-fit: contain; }
+.chip.k { padding: 3px 8px 3px 5px; }
+@media (max-width: 600px) { .chip.k span { display: none; } .chips-lbl { width: auto; } }

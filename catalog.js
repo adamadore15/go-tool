@@ -168,7 +168,7 @@
     const badge = st.count ? ` <span class="cnt">${st.count}</span>` : st.have ? '' : '';
     const tip = `${v.label}${st.na ? ": doesn't exist" : st.have ? ': have' : ''}${st.count ? ` (${st.count} logged)` : ''}`
       + `${mk.top ? ` · IV rank #${mk.top}` : ''}${mk.trained ? ' · fully trained' : ''}${v.league && !st.count && !st.na ? ' · pick a logged one for this league on its page' : ''}`;
-    const ok = st.have && !st.na ? (mk.trained ? '<span class="ok tr" aria-hidden="true">▲</span>' : '<span class="ok">✓</span>') : '';
+    const ok = st.have && !st.na ? '<span class="ok">✓</span>' : '';
     const top = mk.top ? `<span class="top-rk">#${mk.top}</span>` : '';
     return `<button class="cell ${cls}${v.league ? ' lg' : ''}" data-id="${e.id}" data-v="${v.key}" title="${tip}" aria-label="${tip}">${kindIcon(v)}${ok}${top}${badge}</button>`;
   }
@@ -269,7 +269,7 @@
       `</table><p class="hint">You can also change this for a single Pokémon from its own page. League boxes fill only from a logged Pokémon you pick for that league.</p>
       <label class="top-set">League boxes get a gold <span class="top-rk demo">#</span> mark when the Pokémon picked for them has an IV rank of
         <input type="number" min="1" max="4096" data-st="topRank" value="${Number(s.topRank) || 100}" aria-label="Top rank"> or better.</label>
-      <p class="hint">A <span class="ok tr demo">▲</span> mark means it's fully trained: battle-ready for its league, or level 50.</p>`;
+      <p class="hint">A gold border means it's fully trained: battle-ready for its league, or level 50.</p>`;
     $('catOpts').innerHTML = CATS.map((c) => `<label><input type="checkbox" data-sc="${c.key}" ${s.cats[c.key] ? 'checked' : ''}> ${c.label}</label>`).join('');
     const m = window.GODEX_META || {};
     $('dexInfo').textContent = `Pokémon list: ${m.count} entries from the ${m.source}` + (m.gameData ? `, game data dated ${m.gameData}` : '') + `. Built ${m.built}.`;

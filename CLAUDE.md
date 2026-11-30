@@ -79,8 +79,8 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 - A league box fills **only** from a logged Pokémon picked for that league (`m.leagues`) whose CP isn't over the cap
   (Lee, 2026-11-30). No auto-fill, no hand ticks (old ones stay in the save but don't count); clicking opens the species page.
   So one Pokémon can fill its kind box and a league box at once.
-- **Marks on boxes** (2026-11-30): gold `#rank` tag + outline on a league box when its Pokémon's IV rank ≤ `settings.topRank`
-  (default 100, in Settings); a gold ▲ instead of ✓ when one of its Pokémon is fully trained (`MonPage.trained`:
+- **Marks on boxes** (2026-11-30): gold `#rank` tag on a league box when its Pokémon's IV rank ≤ `settings.topRank`
+  (default 100, in Settings); a gold border when one of its Pokémon is fully trained (`MonPage.trained`:
   battle-ready for the league; for kind boxes, battle-ready for its picked capped league, else level 50).
 - **Little Cup** (`lc`, 500 CP, min 475) comes after Ultra League. Only Pokémon that haven't evolved and still can:
   `fs` (first stage, no `parentPokemonId`, from `build_dex.py`) and `fe === false` (`PvP.allowed`). So Pikachu (from Pichu)

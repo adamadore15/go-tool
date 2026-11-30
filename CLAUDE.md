@@ -65,6 +65,9 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 - `primal` (Kyogre/Groudon: their Mega level is shown as "Primal level") and `sm` (species can reach Mega level 4,
   "Super Max", from `MEGA_EVOLUTION_LEVEL_4_*` templates; added to the game a few at a time) come from the game master.
 - Max moves on a Regular Pokémon: `maxMoves: true` in `dex-extra.js` (Crowned Zacian/Zamazenta, Eternatus).
+- **Display filters** (2026-11-30): chip rows under the search bar. Gen (any picked; regional forms in their species' gen,
+  Meltan/Melmetal in Gen VII via `gen_of`) and Only (every picked box must count for the entry and not be `'na'`). The game
+  data doesn't say which species have Dynamax released, so the Dynamax filter is only exact once Lee greys out the rest.
 - Catalog boxes sit in fixed columns (one per active kind); a kind that doesn't apply leaves an invisible gap.
 - Not in the game master: shiny availability, raid bosses, events. Lee greys out boxes that don't exist
   ("doesn't exist" mode, stored as `'na'`).

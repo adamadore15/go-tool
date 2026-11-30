@@ -23,9 +23,6 @@
 <main id="view-catalog">
   <section class="bar">
     <input id="search" type="search" placeholder="Search a Pokémon, number or form…" autocomplete="off">
-    <select id="genFilter" aria-label="Generation">
-      <option value="">All gens</option>
-    </select>
     <select id="showFilter" aria-label="Show">
       <option value="all">Show all</option>
       <option value="missing">Missing something</option>
@@ -34,6 +31,10 @@
     <button id="naModeBtn" class="btn ghost" title="Tap a box to mark it as not available in the game">Mark "doesn't exist"</button>
     <button id="eventBtn" class="btn">Event check</button>
     <button id="settingsBtn" class="btn ghost">Settings</button>
+  </section>
+  <section class="filters">
+    <div class="chips" id="genChips" role="group" aria-label="Generations"></div>
+    <div class="chips" id="kindChips" role="group" aria-label="Only Pokémon that can have"></div>
   </section>
 
   <section class="progress">

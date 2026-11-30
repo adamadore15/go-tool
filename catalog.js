@@ -54,6 +54,26 @@
   DEX.forEach((e) => { BYID[e.id] = e; });
   const $ = (id) => document.getElementById(id);
   let naMode = false;
+  // display filters (Lee, 2026-11-30): generations (any of the picked ones) and kinds (must have every picked box).
+  // Regional forms count in their species' generation; Meltan and Melmetal are in Gen VII (gen in dex.js).
+  const genSel = new Set(), kindSel = new Set();
+  const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+  function chipsUI() {
+    const gens = [...new Set(DEX.map((e) => e.gen))].sort((a, b) => a - b);
+    $('genChips').innerHTML = `<span class="chips-lbl">Gen</span><button class="chip${genSel.size ? '' : ' on'}" data-gen="">All</button>`
+      + gens.map((g) => `<button class="chip${genSel.has(g) ? ' on' : ''}" data-gen="${g}" title="Generation ${ROMAN[g] || g}">${ROMAN[g] || g}</button>`).join('');
+    const act = activeVariants();
+    [...kindSel].forEach((k) => { if (!act.some((v) => v.key === k)) kindSel.delete(k); });
+    $('kindChips').innerHTML = `<span class="chips-lbl">Only</span><button class="chip${kindSel.size ? '' : ' on'}" data-kind="">All</button>`
+      + act.map((v) => `<button class="chip k${kindSel.has(v.key) ? ' on' : ''}${v.league ? ' lg' : ''}" data-kind="${v.key}" title="Only Pokémon that have a ${v.label} box">${kindIcon(v)}<span>${v.label}</span></button>`).join('');
+  }
+  function onChip(ev) {
+    const b = ev.target.closest('.chip'); if (!b) return;
+    const toggle = (set, val) => { if (val === '') set.clear(); else if (set.has(val)) set.delete(val); else set.add(val); };
+    if ('gen' in b.dataset) toggle(genSel, b.dataset.gen === '' ? '' : Number(b.dataset.gen));
+    if ('kind' in b.dataset) toggle(kindSel, b.dataset.kind);
+    chipsUI(); render();
+  }
   let shown = PAGE;
 
   const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9♀♂]+/g, ' ').trim();
@@ -140,12 +160,14 @@
 
   function filtered() {
     const q = norm($('search').value || '');
-    const gen = $('genFilter').value;
+    const kinds = activeVariants().filter((v) => kindSel.has(v.key));
     const show = $('showFilter').value;
     const cats = Store.settings().cats;
     return DEX.filter((e) => {
       if (!cats[e.cat]) return false;
-      if (gen && String(e.gen) !== gen) return false;
+      if (genSel.size && !genSel.has(e.gen)) return false;
+      // a kind filter keeps only Pokémon whose box for it counts (owned or not; "doesn't exist" ones are left out)
+      if (kinds.length && !kinds.every((v) => applies(e, v) && Store.get(e.id, v.key) !== 'na')) return false;
       if (q && !q.split(' ').every((w) => e._q.includes(w))) return false;
       if (show !== 'all') { const s = status(e); if (show === 'done' ? !s.done : s.done) return false; }
       return true;
@@ -303,9 +325,10 @@
 
   // ---- wiring ----
   function init() {
-    const gens = [...new Set(DEX.map((e) => e.gen))].sort((a, b) => a - b);
-    $('genFilter').innerHTML += gens.map((g) => `<option value="${g}">Gen ${g}</option>`).join('');
-    ['search', 'genFilter', 'showFilter'].forEach((id) => $(id).addEventListener('input', () => render()));
+    chipsUI();
+    $('genChips').addEventListener('click', onChip);
+    $('kindChips').addEventListener('click', onChip);
+    ['search', 'showFilter'].forEach((id) => $(id).addEventListener('input', () => render()));
     $('list').addEventListener('click', (ev) => {
       const b = ev.target.closest('.cell'); if (b) return onCell(b);
       const o = ev.target.closest('[data-open]'); if (o) MonPage.open(BYID[o.dataset.open]);
@@ -323,7 +346,7 @@
       if (t.dataset.sf) (s.finalOnly = s.finalOnly || {})[t.dataset.sf] = t.checked;
       if (t.dataset.sc) s.cats[t.dataset.sc] = t.checked;
       if (t.dataset.st) s.topRank = Math.max(1, Math.min(4096, Number(t.value) || 100));
-      if (t.dataset.sv || t.dataset.sf || t.dataset.sc || t.dataset.st) { Store.settingsChanged(); render(); if (t.dataset.sv) settingsUI(); }
+      if (t.dataset.sv || t.dataset.sf || t.dataset.sc || t.dataset.st) { Store.settingsChanged(); chipsUI(); render(); if (t.dataset.sv) settingsUI(); }
     });
     $('exportBtn').addEventListener('click', () => {
       const a = document.createElement('a');
@@ -338,7 +361,7 @@
     $('connectBtn').addEventListener('click', async () => {
       try { await Store.connect(); } catch (e) { if (e.name !== 'AbortError') alert(e.message); }
     });
-    Store.on((ev) => { connUI(ev); if (ev === 'loaded') render(); });
+    Store.on((ev) => { connUI(ev); if (ev === 'loaded') { chipsUI(); render(); } });
     Store.hasRemembered().then((r) => { if (r) $('connectBtn').textContent = 'Reconnect folder'; });
     connUI();
     render();

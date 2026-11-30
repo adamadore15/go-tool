@@ -51,6 +51,16 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 - Entries come from `pokemonSettings` rows (so unreleased species like Basculegion are left out). `cat` is
   `base` / `regional` / `form` / `costume`; costume = `isCostume` flag or a year in the form name. `_S`,
   `_SHADOW`, `_PURIFIED` form rows are dropped. `shadow` = species has a shadow form (drives Shadow/Purified boxes).
+- **Several Megas** (2026-11-30): `megas` in dex.js (e.g. `['X','Y']`, `'M'` = plain Mega; only when 2+, from each row's
+  `tempEvoOverrides`) gives each Mega its own level: `m.mega = {X: 0..4, Y: 0..4}` (an older single number counts for all
+  until next edit). Card: one row of pips per Mega, stacked top-right, led by its letter (Lee's pick). Z Megas (Absol,
+  Lucario, Garchomp) will follow on their own once the game data lists them. Mega icons: `sprites/mega-{dex}-{k}.webp` (form labels).
+- Purified Pokémon also get Return, Shadow ones Frustration, in the charged-move pickers (`KIND_MOVES` in pokemon.js).
+- Crowned Zacian/Zamazenta and Eternatus (`maxMoves: true`) call their moves just "Guard" and "Spirit".
+- **Icon-only costumes**: the game data drops old event costumes (Party Hat Blastoise, Sleep Cap Snorlax…) but PokeMiners
+  keeps their icons. `fetch_sprites.py` lists those as `GOCOSTUMES` in `sprites/index.js` and the Catalog adds them as
+  copies of the species' main entry, id `{SPECIES}_{CODE}` (the game's own naming). Rename with a `fix` in dex-extra.js.
+- The Catalog list always shows the regular (non-shiny) sprite.
 - Shadow Pokémon can't Mega Evolve: no Mega level field or circles for `kind: shadow` (`canMega` in pokemon.js).
 - `primal` (Kyogre/Groudon: their Mega level is shown as "Primal level") and `sm` (species can reach Mega level 4,
   "Super Max", from `MEGA_EVOLUTION_LEVEL_4_*` templates; added to the game a few at a time) come from the game master.
@@ -66,9 +76,12 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
   and Medicham/Azumarill/Altaria have no UL box. Below the minimum, the box still shows (and counts) once a logged
   Pokémon of that entry is ticked for the league (Lee's call: hide irrelevant boxes, keep the option). Below the
   minimum there is no "counts on its own"; only ticked ones count.
-- A league box fills from a logged Pokémon if the species can never pass that cap (max CP ≤ cap, e.g. Umbreon for UL),
-  or if the Pokémon is ticked for that league (`m.leagues` includes `'great'`/`'ultra'`) and its CP isn't over the cap.
-  So one Pokémon can fill its kind box and league boxes at once.
+- A league box fills **only** from a logged Pokémon picked for that league (`m.leagues`) whose CP isn't over the cap
+  (Lee, 2026-11-30). No auto-fill, no hand ticks (old ones stay in the save but don't count); clicking opens the species page.
+  So one Pokémon can fill its kind box and a league box at once.
+- **Marks on boxes** (2026-11-30): gold `#rank` tag + outline on a league box when its Pokémon's IV rank ≤ `settings.topRank`
+  (default 100, in Settings); a gold ▲ instead of ✓ when one of its Pokémon is fully trained (`MonPage.trained`:
+  battle-ready for the league; for kind boxes, battle-ready for its picked capped league, else level 50).
 - **Little Cup** (`lc`, 500 CP, min 475) comes after Ultra League. Only Pokémon that haven't evolved and still can:
   `fs` (first stage, no `parentPokemonId`, from `build_dex.py`) and `fe === false` (`PvP.allowed`). So Pikachu (from Pichu)
   and Ivysaur are out. It ignores "fully evolved only". **No IV rank for Little Cup** (Lee's call, `noRank`).

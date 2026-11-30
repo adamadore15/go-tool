@@ -166,7 +166,6 @@ window.MonPage = (function () {
       </div>
       ${stats}
       <div class="c-bar">${levelBar(e, m, main)}</div>
-      ${megaKeys(e) && canMega(e, m) ? `<div class="c-mega">${megaPips(e, m)}</div>` : ''}
       ${maxm ? `<div class="c-max">${maxm}</div>` : `<div class="c-max ph" aria-hidden="true">${MAX_PH}</div>`}
       <div class="c-rest">
         ${badges.length + tags.length ? `<div class="badges">${badges.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}${tags.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}</div>` : ''}
@@ -243,10 +242,10 @@ window.MonPage = (function () {
       const lv = megaLv(m);
       return `<span class="mega-pips ${sym}" title="${tempLabel(e)} level: ${lv ? MEGA[lv] : 'not yet'}">${pips(lv)}</span>`;
     }
-    // one row per Mega: its own little picture and letter, then its pips
+    // one row per Mega, stacked in the card's top-right corner: its letter, then its pips (Lee, 2026-11-30)
     return `<span class="mega-pips multi ${sym}">${keys.map((k) => {
-      const lv = megaLv(m, k), ico = megaIcon(e, k, m.shiny);
-      return `<span class="mg-row" title="${megaName(k)} level: ${lv ? MEGA[lv] : 'not yet'}">${ico ? `<img class="mg-ico" src="${ico}" alt="">` : ''}<b class="mg-k">${k === 'M' ? '' : k}</b><span class="mg-n">${megaName(k)}</span>${pips(lv)}</span>`;
+      const lv = megaLv(m, k);
+      return `<span class="mg-row" title="${megaName(k)} level: ${lv ? MEGA[lv] : 'not yet'}"><b class="mg-k">${k === 'M' ? '' : k}</b>${pips(lv)}</span>`;
     }).join('')}</span>`;
   }
 

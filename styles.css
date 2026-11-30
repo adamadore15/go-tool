@@ -343,3 +343,40 @@ details.counts summary { cursor: pointer; color: var(--accent); }
 /* every card the same height: an invisible Max Battles box when there is none, and equal grid rows */
 .c-max.ph { visibility: hidden; }
 .mon-list { grid-auto-rows: 1fr; }
+/* 2026-11-30: several Megas (Charizard / Mewtwo / Raichu X and Y): one row of pips each */
+.mon-stats b { white-space: nowrap; }
+.mg-row { display: flex; align-items: center; gap: 3px; }
+.mg-ico { width: 24px; height: 24px; object-fit: contain; }
+.mg-k, .mg-n { display: none; }
+label .mg-ico { width: 18px; height: 18px; margin-right: 4px; vertical-align: middle; }
+.c-mega { display: none; grid-column: 1 / -1; }
+/* preview A: stacked in the top-right corner, each row led by that Mega's picture */
+body:not(.mg-b):not(.mg-c) .mega-pips.multi { position: absolute; top: 8px; right: 10px; flex-direction: column; align-items: flex-end; gap: 3px; }
+body:not(.mg-b):not(.mg-c) .mon-card:has(.mega-pips.multi) .c-head { padding-right: 96px; }
+body:not(.mg-b):not(.mg-c) .c-mega { display: none; }
+/* preview B: on the CP line, one row, letter + smaller pips */
+body.mg-b .mega-pips.multi { gap: 8px; }
+body.mg-b .mega-pips.multi .mg-ico { display: none; }
+body.mg-b .mega-pips.multi .mg-k { display: inline; font-size: 12px; font-weight: 800; color: #e84a85; margin-right: 1px; }
+body.mg-b .mega-pips.multi i { width: 16px; height: 16px; } body.mg-b .mega-pips.multi i img { width: 11px; height: 11px; }
+body.mg-b .c-mega { display: none; }
+/* preview C: its own row under the level bar, picture + "Mega X" + pips */
+body.mg-c .mon-stats .mega-pips.multi { display: none; }
+body.mg-c .c-mega { display: block; }
+body.mg-c .c-mega .mega-pips { position: static; display: flex; gap: 18px; }
+body.mg-c .c-mega .mg-n { display: inline; font-size: 12px; font-weight: 600; margin-right: 4px; }
+/* 2026-11-30: at-a-glance marks on Catalog boxes: ▲ fully trained (replaces the ✓), gold #rank for a top league rank */
+.cell .ok.tr { background: #f2c230; color: #2a2100; box-shadow: 0 0 0 1px #b88a00; font-size: 9px; }
+.cell.lg .ok.tr { color: #2a2100; box-shadow: 0 0 0 1px #b88a00; }
+.top-rk { position: absolute; bottom: -7px; left: -6px; padding: 0 4px; height: 15px; border-radius: 8px; background: linear-gradient(#ffe27a, #e6b422);
+  color: #2a2100; font-size: 10px; line-height: 15px; font-weight: 800; box-shadow: 0 0 0 1.5px var(--bg); white-space: nowrap; }
+.cell.top { box-shadow: 0 0 0 2px #e6b422 inset; }
+.top-rk.demo, .ok.tr.demo { position: static; display: inline-block; vertical-align: middle; }
+.ok.tr.demo { width: 16px; height: 16px; border-radius: 50%; text-align: center; line-height: 16px; background: #f2c230; color: #2a2100; font-size: 9px; }
+.top-set input { width: 70px; margin: 0 4px; }
+body.mg-c .mon-card:has(.c-mega) { grid-template-areas: "pic head" "pic bar" "mega mega" "stats stats" "max max" "rest rest"; grid-template-rows: auto auto auto auto auto 1fr; }
+body.mg-c .c-mega { grid-area: mega; grid-column: auto; padding-left: 6px; }
+body.mg-c .c-mega .mg-n { white-space: nowrap; }
+body.mg-b .mega-pips.multi { gap: 6px; } body.mg-b .mega-pips.multi .mg-row { gap: 2px; }
+body.mg-b .mega-pips.multi i { width: 14px; height: 14px; } body.mg-b .mega-pips.multi i img { width: 10px; height: 10px; }
+body.mg-b .mon-stats { gap: 6px; }

@@ -5,9 +5,11 @@
 //   kind: 'regular'|'shadow'|'purified'|'dynamax'|'gmax'      <- what counts for completion
 //   nick, gender: 'm'|'f'|'', shiny, lucky, bb (Best Buddy)    <- looks
 //   cp, iv: [atk, def, hp], level (its own level; a Best Buddy shows +1 while it's your buddy), fast, charged: [move, move|''],
-//   mega: 0..4 (none/Base/High/Max/Super Max), maxMoves: [attack, guard, spirit]  <- growth
-//   leagues: ['great'|'ultra'|'little'|'master'] (the one PvP league it is for, since 2026-11-29 one at most: its GBL roster; a species that can't pass the cap
-//            fills its Catalog league box on its own, but only ticked ones go on the roster),
+//   mega: 0..4 (none/Base/High/Max/Super Max); for a species with several Megas (e.megas, e.g. ['X', 'Y']) one level
+//         each: { X: 0..4, Y: 0..4 }. An older save's single number counts for every one of them until it's next edited.
+//   maxMoves: [attack, guard, spirit]  <- growth
+//   leagues: ['great'|'ultra'|'little'|'master'] (the one PvP league it is for, since 2026-11-29 one at most: its GBL roster
+//            and, since 2026-11-30, the only thing that fills a Catalog league box),
 //   tags: [..], notes }
 window.MonPage = (function () {
   const MOVES = window.GOMOVES || {};
@@ -25,7 +27,17 @@ window.MonPage = (function () {
     const t = MOVES[fast] && MOVES[fast].t;
     return t && GOMAX.types[t] ? { n: GOMAX.types[t], t } : null;
   }
+  // Crowned Zacian / Zamazenta and Eternatus call theirs just "Guard" and "Spirit" (Lee, 2026-11-30)
+  const guardSpirit = (e) => (e.maxMoves ? ['Guard', 'Spirit'] : ['Max Guard', 'Max Spirit']);
   const tempLabel = (e) => (e.primal ? 'Primal' : 'Mega');
+  // several Megas (Charizard / Mewtwo / Raichu X and Y; Z Megas later): one Mega level each
+  const megaKeys = (e) => (e.megas && e.megas.length > 1 ? e.megas : null);
+  const megaName = (k) => (k === 'M' ? 'Mega' : 'Mega ' + k);
+  const megaLv = (m, k) => (m.mega && typeof m.mega === 'object' ? Number(m.mega[k]) || 0 : Number(m.mega) || 0);
+  const megaIcon = (e, k, shiny) => { const f = ((window.GOSPRITES_MEGA || {})[e.num] || {})[k];
+    return f ? `sprites/mega-${e.num}-${k}${shiny && f.includes('s') ? '.s' : ''}.webp` : null; };
+  // Return for Purified Pokémon, Frustration for Shadow ones (Lee, 2026-11-30): not in any species' own move list
+  const KIND_MOVES = { purified: ['RETURN'], shadow: ['FRUSTRATION'] };
   const KINDS = { regular: 'Regular', shadow: 'Shadow', purified: 'Purified', dynamax: 'Dynamax', gmax: 'Gigantamax' };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const moveName = (id) => (MOVES[id] && MOVES[id].n) || String(id || '').replace(/_FAST$/, '').toLowerCase().replace(/(^|_)(\w)/g, (_, a, b) => (a ? ' ' : '') + b.toUpperCase());
@@ -154,6 +166,7 @@ window.MonPage = (function () {
       </div>
       ${stats}
       <div class="c-bar">${levelBar(e, m, main)}</div>
+      ${megaKeys(e) && canMega(e, m) ? `<div class="c-mega">${megaPips(e, m)}</div>` : ''}
       ${maxm ? `<div class="c-max">${maxm}</div>` : `<div class="c-max ph" aria-hidden="true">${MAX_PH}</div>`}
       <div class="c-rest">
         ${badges.length + tags.length ? `<div class="badges">${badges.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}${tags.map((b) => `<span class="tag">${esc(b)}</span>`).join('')}</div>` : ''}
@@ -190,7 +203,7 @@ window.MonPage = (function () {
       const lines = [];
       if (L.noColumn) lines.push(`Pick it to put it on your ${L.name} roster.`);
       else if (!fits) lines.push(`Max CP ${fmt(top)} is low for ${L.name}, so it has no box unless you pick it.`);
-      if (auto) lines.push(`Can never go over ${fmt(L.cap)} CP (max ${fmt(top)}), so its ${L.name} box fills on its own. Pick it to put it on your roster.`);
+      if (auto) lines.push(`Can never go over ${fmt(L.cap)} CP (max ${fmt(top)}). Pick it to fill its ${L.name} box and put it on your roster.`);
       else if (over) lines.push(`<span class="ev-miss">CP ${fmt(Number(m.cp))} is over the ${fmt(L.cap)} cap, so it won't count here.</span>`);
       if (L.noRank && !over && !L.noColumn) lines.push(`Pick it if you're keeping it for ${L.name} (${fmt(L.cap)} CP).`);
       if (on && !over) { const rd = PvP.ready(e, m, L);
@@ -212,8 +225,8 @@ window.MonPage = (function () {
     const img = (f) => `<img class="t-ico" src="img/kinds/${f}.webp" alt="">`;
     return `<div class="max-box"><div class="mx-head"><img src="img/kinds/dynamax.webp" alt="">Max Battles</div><div class="mx-cols">
       ${row(a ? Catalog.typeIcon(a.t) : img('dynamax'), a ? a.n : 'Max Attack', Number(m.maxMoves[0]) || 0)}
-      ${row(img('max-guard'), 'Max Guard', Number(m.maxMoves[1]) || 0)}
-      ${row(img('max-spirit'), 'Max Spirit', Number(m.maxMoves[2]) || 0)}</div></div>`;
+      ${row(img('max-guard'), guardSpirit(e)[0], Number(m.maxMoves[1]) || 0)}
+      ${row(img('max-spirit'), guardSpirit(e)[1], Number(m.maxMoves[2]) || 0)}</div></div>`;
   }
 
   // Mega / Primal level as a row of pips in the card's top-right corner (3, or 4 for Super Max species), filled up to
@@ -222,11 +235,19 @@ window.MonPage = (function () {
   const canMega = (e, m) => !!e.mega && m.kind !== 'shadow';
   function megaPips(e, m) {
     if (!canMega(e, m)) return '';
-    const n = e.sm ? 4 : 3, lv = Number(m.mega) || 0;
+    const n = e.sm ? 4 : 3;
     const sym = e.primal ? (e.num === 382 ? 'primal-alpha' : 'primal-omega') : 'mega';
-    const tip = `${tempLabel(e)} level: ${lv ? MEGA[lv] : 'not yet'}`;
-    return `<span class="mega-pips ${sym}" title="${tip}">${Array.from({ length: n }, (_, i) =>
-      `<i class="${i < lv ? 'on' : ''}"><img src="img/kinds/${sym}.webp" alt=""></i>`).join('')}</span>`;
+    const pips = (lv) => Array.from({ length: n }, (_, i) => `<i class="${i < lv ? 'on' : ''}"><img src="img/kinds/${sym}.webp" alt=""></i>`).join('');
+    const keys = megaKeys(e);
+    if (!keys) {
+      const lv = megaLv(m);
+      return `<span class="mega-pips ${sym}" title="${tempLabel(e)} level: ${lv ? MEGA[lv] : 'not yet'}">${pips(lv)}</span>`;
+    }
+    // one row per Mega: its own little picture and letter, then its pips
+    return `<span class="mega-pips multi ${sym}">${keys.map((k) => {
+      const lv = megaLv(m, k), ico = megaIcon(e, k, m.shiny);
+      return `<span class="mg-row" title="${megaName(k)} level: ${lv ? MEGA[lv] : 'not yet'}">${ico ? `<img class="mg-ico" src="${ico}" alt="">` : ''}<b class="mg-k">${k === 'M' ? '' : k}</b><span class="mg-n">${megaName(k)}</span>${pips(lv)}</span>`;
+    }).join('')}</span>`;
   }
 
   // Level bar under the CP: how far along it is toward its top level, like the CP arc in the game.
@@ -273,9 +294,11 @@ window.MonPage = (function () {
   function opt(v, label, sel) { return `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(label)}</option>`; }
   const maxName = (e, m) => { const a = maxAttack(e, m.kind, m.fast); return a ? `${Catalog.typeIcon(a.t, 'sm')}${a.n}` : 'Max Attack'; };
   const mvType = (id) => (MOVES[id] ? `${Catalog.typeIcon(MOVES[id].t, 'sm')}${MOVES[id].t}` : '');
-  function moveOpts(list, elite, sel, blank) {
-    const all = list.map((id) => [id, false]).concat(elite.map((id) => [id, true]));
-    return (blank ? opt('', blank, !sel) : '') + all.map(([id, el]) => opt(id, moveName(id) + (MOVES[id] ? ` (${MOVES[id].t})` : '') + (el ? ' ★ Elite TM' : ''), id === sel)).join('');
+  // kind: a Purified one also gets Return, a Shadow one Frustration
+  function moveOpts(list, elite, sel, blank, kind) {
+    const extra = (KIND_MOVES[kind] || []).filter((id) => !list.includes(id) && !elite.includes(id));
+    const all = list.map((id) => [id, '']).concat(elite.map((id) => [id, ' ★ Elite TM']), extra.map((id) => [id, ` · ${KINDS[kind]}`]));
+    return (blank ? opt('', blank, !sel) : '') + all.map(([id, tag]) => opt(id, moveName(id) + (MOVES[id] ? ` (${MOVES[id].t})` : '') + tag, id === sel)).join('');
   }
 
   function edit(m) {
@@ -315,14 +338,15 @@ window.MonPage = (function () {
         </div>
         <div class="grid">
           <label class="full"><span>Fast move <span class="mv-t" data-for="fast">${mvType(m.fast)}</span></span><select name="fast">${moveOpts(e.fm || [], e.efm || [], m.fast, '—')}</select></label>
-          <label><span>Charged move <span class="mv-t" data-for="c0">${mvType(m.charged[0])}</span></span><select name="c0">${moveOpts(e.cm || [], e.ecm || [], m.charged[0], '—')}</select></label>
-          <label><span>Second charged move <span class="mv-t" data-for="c1">${mvType(m.charged[1])}</span></span><select name="c1">${moveOpts(e.cm || [], e.ecm || [], m.charged[1], 'Not unlocked')}</select></label>
+          <label><span>Charged move <span class="mv-t" data-for="c0">${mvType(m.charged[0])}</span></span><select name="c0">${moveOpts(e.cm || [], e.ecm || [], m.charged[0], '—', m.kind)}</select></label>
+          <label><span>Second charged move <span class="mv-t" data-for="c1">${mvType(m.charged[1])}</span></span><select name="c1">${moveOpts(e.cm || [], e.ecm || [], m.charged[1], 'Not unlocked', m.kind)}</select></label>
         </div>
         <h3>PvP league <span class="hint">(pick the one you're keeping it for)</span></h3>
         <div class="lg-box" id="lgBox">${leagueHTML(e, m)}</div>
         <div class="grid four">
-          ${canMega(e, m) ? `<label>${tempLabel(e)} level<select name="mega">${MEGA.slice(0, e.sm ? 5 : 4).map((x, i) => opt(i, x || 'None yet', Number(m.mega) === i)).join('')}</select></label>` : ''}
-          ${hasMaxMoves(e, m.kind) ? ['Max Attack', 'Max Guard', 'Max Spirit'].map((n, i) => `<label title="${n}"><span${i ? '' : ' id="maxName"'}>${i ? `<img class="t-ico sm" src="img/kinds/${['', 'max-guard', 'max-spirit'][i]}.webp" alt="">${n}` : maxName(e, m)}</span><select name="mm${i}">${[0, 1, 2, 3].map((x) => opt(x, x ? 'Level ' + x : 'Not unlocked', Number(m.maxMoves[i]) === x)).join('')}</select></label>`).join('') : ''}
+          ${!canMega(e, m) ? '' : megaKeys(e) ? megaKeys(e).map((k) => `<label><span>${megaIcon(e, k) ? `<img class="t-ico sm mg-ico" src="${megaIcon(e, k)}" alt="">` : ''}${megaName(k)} level</span><select name="mega_${k}">${MEGA.slice(0, e.sm ? 5 : 4).map((x, i) => opt(i, x || 'None yet', megaLv(m, k) === i)).join('')}</select></label>`).join('')
+            : `<label>${tempLabel(e)} level<select name="mega">${MEGA.slice(0, e.sm ? 5 : 4).map((x, i) => opt(i, x || 'None yet', megaLv(m) === i)).join('')}</select></label>`}
+          ${hasMaxMoves(e, m.kind) ? ['Max Attack', ...guardSpirit(e)].map((n, i) => `<label title="${n}"><span${i ? '' : ' id="maxName"'}>${i ? `<img class="t-ico sm" src="img/kinds/${['', 'max-guard', 'max-spirit'][i]}.webp" alt="">${n}` : maxName(e, m)}</span><select name="mm${i}">${[0, 1, 2, 3].map((x) => opt(x, x ? 'Level ' + x : 'Not unlocked', Number(m.maxMoves[i]) === x)).join('')}</select></label>`).join('') : ''}
         </div>
         <h3>Notes</h3>
         <div class="grid">
@@ -351,7 +375,10 @@ window.MonPage = (function () {
       m.cp = num('cp'); m.iv = [num('iv0'), num('iv1'), num('iv2')]; m.level = num('level');
       m.fast = g('fast'); m.charged = [g('c0'), g('c1')];
       m.maxMoves = [0, 1, 2].map((i) => Number(g('mm' + i) || 0));
-      m.mega = m.kind === 'shadow' ? 0 : Number(g('mega') || 0);
+      const e = Catalog.BYID[m.entry] || current, keys = megaKeys(e);
+      if (m.kind === 'shadow') m.mega = 0;
+      else if (keys) { const old = m.mega; m.mega = {}; keys.forEach((k) => { m.mega[k] = fd.has('mega_' + k) ? Number(g('mega_' + k) || 0) : megaLv({ mega: old }, k); }); }
+      else m.mega = fd.has('mega') ? Number(g('mega') || 0) : megaLv(m, (megaKeys(current) || [])[0]);
       m.leagues = fd.get('lg') ? [fd.get('lg')] : [];   // one league per Pokémon (Lee, 2026-11-29)
       m.tags = g('tags').split(',').map((t) => t.trim()).filter(Boolean);
       m.notes = g('notes');
@@ -390,5 +417,19 @@ window.MonPage = (function () {
     document.getElementById('editDlg').showModal();
   }
 
-  return { open, cpOf, levelsFor };
+  // for the Catalog's at-a-glance marks:
+  // rankFor: IV rank in a league (null if no rank, CP over the cap, or IVs missing)
+  function rankFor(e, m, L) {
+    if (L.noRank || (m.cp !== '' && m.cp != null && Number(m.cp) > L.cap)) return null;
+    return leagueRank(e, m, L, m.bb);
+  }
+  // trained: fully powered up for its job. For a league box: battle-ready in that league. Otherwise: battle-ready in
+  // the capped league it's picked for, else level 50 (a Best Buddy's own level 50, shown as 51 while it's your buddy).
+  function trained(e, m, L) {
+    if (L) return PvP.ready(e, m, L).ok === true;
+    const main = mainLeague(e, m);
+    if (main && main.L.cap !== Infinity) return main.r.ok === true;
+    return m.level !== '' && m.level != null && Number(m.level) >= 50;
+  }
+  return { open, cpOf, levelsFor, rankFor, trained };
 })();

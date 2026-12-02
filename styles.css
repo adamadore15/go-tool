@@ -368,3 +368,13 @@ label .mg-ico { width: 18px; height: 18px; margin-right: 4px; vertical-align: mi
 .chip .k-ico { width: 16px; height: 16px; object-fit: contain; }
 .chip.k { padding: 3px 8px 3px 5px; }
 @media (max-width: 600px) { .chip.k span { display: none; } .chips-lbl { width: auto; } }
+
+/* "While Mega Evolved" panel in the log form */
+.mg-wrap { display: flex; flex-direction: column; gap: 8px; }
+.mg-box { border: 1px solid var(--line); border-left: 3px solid #d8566f; border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.mg-box.locked { opacity: .7; }
+.mg-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mg-pic { width: 32px; height: 32px; object-fit: contain; }
+.mg-stats { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.mg-lg { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.mg-lg .t-ico { width: 18px; height: 18px; align-self: center; }

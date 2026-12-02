@@ -5,7 +5,8 @@
 // Records only: nothing here suggests teams or counters (Lee's rule).
 //
 // A set (Store.gbl().sets): { id, season, date: 'YYYY-MM-DD', format: key, wins: 0..5, rank: 1..24,
-//   rating: number | '', team: [slot, slot, slot] (slot = { uid } a logged Pokémon | { entry } a species | null),
+//   rating: number | '', team: [slot, slot, slot] (slot = { uid } a logged Pokémon | { uid, mega: 'M'|'X'|'Y' } one
+//   Mega Evolved, in a Mega Edition format | { entry } a species | null),
 //   note, added }
 window.GBL = (function () {
   const D = window.GBL_DATA;
@@ -88,7 +89,8 @@ window.GBL = (function () {
     const m = monOf(slot);
     const e = Catalog.BYID[m ? m.entry : slot.entry];
     if (!e) return m ? m.nick || '?' : '?';
-    const name = e.name + (e.form ? ` (${e.form})` : '');
+    const mg = m && slot.mega ? MonPage.megaForms(e, m, true).find((x) => x.k === slot.mega) : null;
+    const name = (mg ? mg.name : e.name) + (e.form ? ` (${e.form})` : '');
     return m && m.nick ? `${m.nick} (${name})` : name;
   }
   function teamLabel(team) { return (team || []).filter(Boolean).map(slotName).join(' / '); }
@@ -210,10 +212,27 @@ window.GBL = (function () {
     if (f.ban && f.ban.includes(e.name)) return false;
     return true;
   }
+  // Mega Edition formats (and Mega cups): Mega Evolved / Primal Pokémon may play, their level lowered to fit the cap
+  const megaFormat = (f) => (f.mega != null ? !!f.mega : /\bmega\b/i.test(f.name || ''));
   function roster(f) {
     const L = LEAGUE_OF[LEAGUE_TAG[f.league]];
     const out = { ready: [], up: [], unsure: [] };
     if (!L) return out;
+    const iv = (m) => (m.iv && m.iv.every((x) => x !== '' && x != null) ? m.iv.map(Number) : null);
+    // every logged Pokémon with a Mega level unlocked joins, ticked for a league or not (Lee, 2026-12-02), once per Mega
+    if (megaFormat(f)) for (const m of Store.mons()) {
+      const e = Catalog.BYID[m.entry];
+      if (!e) continue;
+      for (const mg of MonPage.megaForms(e, m)) {
+        if (!typeOk(f, { types: mg.me.types, name: e.name })) continue;
+        const rd = PvP.megaReady(mg.me, m, L), v = iv(m);
+        const r = !L.noRank && v ? PvP.rank(mg.me, v, L.cap, m.bb) : null;
+        const lv = m.level === '' || m.level == null ? null : Number(m.level) + (m.bb ? 1 : 0);
+        const sc = v && lv ? (L.cap === Infinity ? { level: lv, cp: PvP.cp(mg.me.stats, v, lv) } : PvP.megaScaled(mg.me, v, lv, L.cap)) : null;
+        const item = { m, e, rd, r, mg, sc };
+        (rd.ok ? out.ready : rd.ok === false ? out.up : out.unsure).push(item);
+      }
+    }
     for (const m of Store.mons()) {
       if (!(m.leagues || []).includes(L.tag)) continue;
       const e = Catalog.BYID[m.entry];
@@ -233,12 +252,14 @@ window.GBL = (function () {
     const keys = seasonFormats(s), live = formatsOn(s, today());
     if (!keys.includes(rosterFormat)) rosterFormat = live[0] || keys[0];
     const f = fmt(s, rosterFormat), R = roster(f), L = LEAGUE_OF[f.league];
-    const card = ({ m, e, rd, r }) => {
-      const icon = Catalog.iconSrc(e, m.shiny, Catalog.kindOf(m) === 'gmax', m.gender === 'f');
-      return `<button type="button" class="mon-card" data-entry="${esc(e.id)}">
+    const card = ({ m, e, rd, r, mg, sc }) => {
+      const icon = (mg && mg.icon) || Catalog.iconSrc(e, m.shiny, Catalog.kindOf(m) === 'gmax', m.gender === 'f');
+      const cpLine = mg ? (sc ? `${sc.scaled ? `CP ${fmtN(sc.cp)} (scaled to Lv ${sc.level})` : `CP ${fmtN(sc.cp)} · Lv ${sc.level}`}` : 'Add its IVs and level to see its CP')
+        : [m.cp ? `CP ${m.cp}` : '', m.level ? `Lv ${m.level}` : ''].filter(Boolean).join(' · ');
+      return `<button type="button" class="mon-card${mg ? ' mega' : ''}" data-entry="${esc(e.id)}">
         ${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}
-        <div class="mon-body"><div><b>${esc(m.nick || e.name)}</b>${e.form ? ` <span class="form">${esc(e.form)}</span>` : ''}</div>
-        <div class="mon-stats">${m.cp ? `CP ${m.cp}` : ''}${m.level ? ` · Lv ${m.level}` : ''}${r ? ` · ${L.short} #${r.rank}` : ''}</div>
+        <div class="mon-body"><div><b>${esc(mg ? (m.nick ? `${m.nick} · ${mg.name}` : mg.name) : m.nick || e.name)}</b>${e.form ? ` <span class="form">${esc(e.form)}</span>` : ''}</div>
+        <div class="mon-stats">${[cpLine, r ? `${L.short} #${r.rank}` : ''].filter(Boolean).join(' · ')}</div>
         <div class="hint">${rd.ok ? '<span class="ev-ok">Battle-ready</span>' : esc(rd.why)}</div></div></button>`;
     };
     const group = (title, list, cls) => list.length ? `<h3>${title} <span class="hint">(${list.length})</span></h3><div class="mon-list ${cls || ''}">${list.map(card).join('')}</div>` : '';
@@ -247,9 +268,10 @@ window.GBL = (function () {
       <section class="bar roster-bar">${fmtIcon(f, 'f-ico')}<label class="hint">Format
         <select id="rosterFormat">${keys.map((k) => `<option value="${esc(k)}"${k === rosterFormat ? ' selected' : ''}>${esc(fmt(s, k).name)}${live.includes(k) ? ' (this week)' : ''}</option>`).join('')}</select></label></section>
       ${f.note ? `<p class="hint">${esc(f.note)}</p>` : ''}
+      ${megaFormat(f) && L && L.cap !== Infinity ? `<p class="hint">Mega Evolved Pokémon are listed with their Mega stats and types, at the level the game lowers them to so they fit under ${fmtN(L.cap)} CP. Ones with a Mega level unlocked join on their own.</p>` : ''}
       ${f.types ? `<p class="hint">Types allowed: ${f.types.join(', ')}${f.banTypes ? `. Not allowed: ${f.banTypes.join(', ')}` : ''}.</p>` : ''}
       ${total ? group('Battle-ready', R.ready) + group('Still powering up', R.up, 'dim') + group('Can’t tell yet', R.unsure, 'dim')
-        : `<p class="hint">Nobody on this roster yet. On a logged Pokémon's page, tick <b>${esc(L ? L.name : f.name)}</b> under PvP leagues to add it here.</p>`}`;
+        : `<p class="hint">Nobody on this roster yet. On a logged Pokémon's page, tick <b>${esc(L ? L.name : f.name)}</b> under PvP leagues to add it here.${megaFormat(f) ? ' Any Pokémon with its Mega level unlocked shows up here on its own.' : ''}</p>`}`;
   }
 
   // ---- the log-a-set form ----
@@ -272,11 +294,13 @@ window.GBL = (function () {
   function slotOptions(f, sel) {
     const R = roster(f), L = LEAGUE_OF[f.league];
     const o = (v, label, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(label)}</option>`;
-    const selV = sel ? (sel.uid ? 'u:' + sel.uid : 'e:' + sel.entry) : '';
-    const lab = ({ m, e, rd, r }) => `${m.nick || e.name}${e.form ? ` (${e.form})` : ''}${m.cp ? ` · CP ${m.cp}` : ''}${r ? ` · ${L.short} #${r.rank}` : ''}${rd.ok ? '' : ` · ${rd.why}`}`;
-    const grp = (t, list) => list.length ? `<optgroup label="${t}">${list.map((x) => o('u:' + x.m.uid, lab(x), selV === 'u:' + x.m.uid)).join('')}</optgroup>` : '';
+    const val = (x) => (x.mg ? `g:${x.m.uid}:${x.mg.k}` : 'u:' + x.m.uid);
+    const selV = sel ? (sel.uid ? (sel.mega ? `g:${sel.uid}:${sel.mega}` : 'u:' + sel.uid) : 'e:' + sel.entry) : '';
+    const lab = (x) => { const { m, e, rd, r, mg, sc } = x;
+      return `${mg ? (m.nick ? `${m.nick} · ${mg.name}` : mg.name) : m.nick || e.name}${e.form ? ` (${e.form})` : ''}${mg ? (sc ? ` · CP ${sc.cp}` : '') : m.cp ? ` · CP ${m.cp}` : ''}${r ? ` · ${L.short} #${r.rank}` : ''}${rd.ok ? '' : ` · ${rd.why}`}`; };
+    const grp = (t, list) => list.length ? `<optgroup label="${t}">${list.map((x) => o(val(x), lab(x), selV === val(x))).join('')}</optgroup>` : '';
     let extra = '';
-    const inList = [...R.ready, ...R.up, ...R.unsure].some((x) => 'u:' + x.m.uid === selV);
+    const inList = [...R.ready, ...R.up, ...R.unsure].some((x) => val(x) === selV);
     if (selV && !inList) extra = o(selV, slotName(sel), true);
     return o('', '—', !selV) + extra + grp('Battle-ready', R.ready) + grp('Still powering up', R.up) + grp('Can’t tell yet', R.unsure)
       + o('__other', 'Another Pokémon (not on my roster)…', false);
@@ -342,6 +366,7 @@ window.GBL = (function () {
       x.team = [0, 1, 2].map((i) => {
         const v = g('slot' + i);
         if (v === '__other') { const id = findSpecies(g('other' + i)); if (!id && g('other' + i)) missing.push(g('other' + i)); return id ? { entry: id } : null; }
+        if (v.startsWith('g:')) { const [, uid, mega] = v.split(':'); return { uid, mega }; }
         return v.startsWith('u:') ? { uid: v.slice(2) } : v.startsWith('e:') ? { entry: v.slice(2) } : null;
       });
     };

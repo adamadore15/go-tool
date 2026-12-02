@@ -61,6 +61,10 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
   keeps their icons. `fetch_sprites.py` lists those as `GOCOSTUMES` in `sprites/index.js` and the Catalog adds them as
   copies of the species' main entry, id `{SPECIES}_{CODE}` (the game's own naming). Rename with a `fix` in dex-extra.js.
 - The Catalog list always shows the regular (non-shiny) sprite.
+- **Mega stats** (2026-12-02): `ms` in dex.js = each Mega's / Primal's own stats and types from `tempEvoOverrides`, keyed like
+  `megas` (`M` = plain Mega or Primal, `X`, `Y`). `PvP.megaOf(e, k)` turns one into an entry-like object for `cp`/`rank`/`ready`.
+  The log form's "While Mega Evolved" panel shows types, stats (base + IVs), CP at its level, and per Mega Edition league the
+  level/CP it is scaled down to (`PvP.megaScaled`) and its IV rank as a Mega.
 - Shadow Pokémon can't Mega Evolve: no Mega level field or circles for `kind: shadow` (`canMega` in pokemon.js).
 - `primal` (Kyogre/Groudon: their Mega level is shown as "Primal level") and `sm` (species can reach Mega level 4,
   "Super Max", from `MEGA_EVOLUTION_LEVEL_4_*` templates; added to the game a few at a time) come from the game master.
@@ -105,6 +109,12 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
   the roster; only the tick does.
 - **Battle-ready** (`PvP.ready`): GL/UL at the best level its IVs allow under the cap (level 50 if it can't reach the
   cap); ML at level 50. A Best Buddy counts +1 level.
+- **Mega Edition scaling** (game rule since Twilight Trails, Sept 2026): a Mega Evolved / Primal Pokémon over the cap has its
+  level lowered for the battle to fit. Formats whose name has "Mega" (or `mega: true`) are Mega formats: every logged Pokémon
+  with a Mega level unlocked (≥ Base) joins the roster on its own, once per Mega, ticked for a league or not (Lee). It uses the
+  Mega's types for type rules, shows its scaled CP, and is battle-ready once its own level reaches the best level under the cap
+  (`PvP.megaReady`). Team slot `{ uid, mega: 'M'|'X'|'Y' }`. Mega-unlocked Pokémon do NOT fill Catalog league boxes (Lee:
+  those boxes stay for regular leagues).
 - Mega Catch Cup's "caught this season" rule and Love Cup's colour rule are not checked (Lee decides, by choice).
 - Stats: battles, win rate, 5–0 sets and best run of them in a row, best day, peak/current rating, first date per rank
   and milestone (rank or rating, whichever comes first).

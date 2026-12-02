@@ -86,5 +86,24 @@ window.PvP = (function () {
     return lv >= need ? { ok: true, need } : { ok: false, need, why: `needs level ${need}` };
   }
 
-  return { LEAGUES, maxCP, allowed, fits, rank, cp, ready };
+  // ---- Mega Evolved / Primal (Mega Edition leagues and cups) ----
+  // Since GO Battle League: Twilight Trails (Sept 2026), a Mega Evolved or Primal Pokémon whose CP is over a Mega
+  // Edition league's cap has its level lowered for the battle, just enough to fit, using the Mega's own stats.
+  // e.ms (dex.js) = { M | X | Y: { s: [atk, def, hp], t: [types] } }. megaOf turns one into an entry-like object that
+  // cp / rank / ready accept, so the same maths works on Mega stats.
+  function megaOf(e, k) {
+    const x = (e.ms || {})[k];
+    return x ? { id: e.id + '@' + k, num: e.num, name: e.name, stats: x.s, types: x.t, fe: true } : null;
+  }
+  // level and CP a Mega battles at under a cap: its own level (+1 for a Best Buddy), lowered in half levels until it fits
+  function megaScaled(me, iv, level, cap) {
+    let lv = level;
+    while (lv > 1 && cp(me.stats, iv, lv) > cap) lv -= 0.5;
+    return { level: lv, cp: cp(me.stats, iv, lv), scaled: lv < level };
+  }
+  // battle-ready as a Mega: its own level reaches the best level its IVs allow under the cap (extra levels are just
+  // trimmed off in battle). Its regular CP doesn't matter. Master League: level 50.
+  const megaReady = (me, m, L) => ready(me, Object.assign({}, m, { cp: '' }), L);
+
+  return { LEAGUES, maxCP, allowed, fits, rank, cp, ready, megaOf, megaScaled, megaReady };
 })();

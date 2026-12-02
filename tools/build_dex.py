@@ -37,6 +37,19 @@ def form_label(species_id, form):
     return ' '.join(out)
 
 
+def mega_stats(r):
+    out = {}
+    for o in r.get('tempEvoOverrides', []):
+        tid, st = o.get('tempEvoId', ''), o.get('stats') or {}
+        if not tid.startswith(('TEMP_EVOLUTION_MEGA', 'TEMP_EVOLUTION_PRIMAL')) or not st.get('baseAttack'):
+            continue
+        k = tid.replace('TEMP_EVOLUTION_MEGA', '').replace('TEMP_EVOLUTION_PRIMAL', '').lstrip('_') or 'M'
+        types = [x for x in (TYPES(o.get('typeOverride1')), TYPES(o.get('typeOverride2'))) if x] or \
+            [x for x in (TYPES(r.get('type')), TYPES(r.get('type2'))) if x]
+        out[k] = {'s': [st.get('baseAttack'), st.get('baseDefense'), st.get('baseStamina')], 't': types}
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--gm', required=True)
@@ -184,6 +197,9 @@ def main():
                 'primal': any(o.get('tempEvoId') == 'TEMP_EVOLUTION_PRIMAL' for o in r.get('tempEvoOverrides', [])),
                 'sm': sid in super_max,
                 **({'megas': megas} if len(megas) > 1 else {}),
+                # each Mega's / Primal's own stats and types, by the same letter as 'megas' ('M' = plain Mega or
+                # Primal). Used for 'While Mega Evolved' and Mega Edition leagues (level scaled to fit the cap).
+                **({'ms': ms} if (ms := mega_stats(r)) else {}),
                 'stats': [st.get('baseAttack'), st.get('baseDefense'), st.get('baseStamina')],
                 'g': genders.get(sid, 'mf'),
                 'fe': not any('evolution' in b for b in r.get('evolutionBranch', [])),

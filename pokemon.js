@@ -36,6 +36,15 @@ window.MonPage = (function () {
   const megaLv = (m, k) => (m.mega && typeof m.mega === 'object' ? Number(m.mega[k]) || 0 : Number(m.mega) || 0);
   const megaIcon = (e, k, shiny) => { const f = ((window.GOSPRITES_MEGA || {})[e.num] || {})[k];
     return f ? `sprites/mega-${e.num}-${k}${shiny && f.includes('s') ? '.s' : ''}.webp` : null; };
+  // the Megas (or Primal) a logged Pokémon can turn into, each with its Mega stats (PvP.megaOf) and its unlocked level.
+  // all: include ones not unlocked yet (the log form shows them; the GBL roster only takes unlocked ones)
+  const megaFull = (e, k) => (e.primal ? 'Primal ' + e.name : 'Mega ' + e.name + (k === 'M' ? '' : ' ' + k));
+  function megaForms(e, m, all) {
+    if (!canMega(e, m) || !e.ms) return [];
+    const keys = megaKeys(e) || Object.keys(e.ms).slice(0, 1);
+    return keys.map((k) => ({ k, me: PvP.megaOf(e, k), lv: megaKeys(e) ? megaLv(m, k) : megaLv(m), name: megaFull(e, k), icon: megaIcon(e, k, m.shiny) }))
+      .filter((x) => x.me && (all || x.lv > 0));
+  }
   // Return for Purified Pokémon, Frustration for Shadow ones (Lee, 2026-11-30): not in any species' own move list
   const KIND_MOVES = { purified: ['RETURN'], shadow: ['FRUSTRATION'] };
   const KINDS = { regular: 'Regular', shadow: 'Shadow', purified: 'Purified', dynamax: 'Dynamax', gmax: 'Gigantamax' };
@@ -215,6 +224,37 @@ window.MonPage = (function () {
         <div class="hint">${lines.join(' ')}</div></div>`;
     }).join('') + `<div class="lg-row"><label class="chk"><input type="radio" name="lg" value=""${(m.leagues || []).length ? '' : ' checked'}> <b>None</b></label></div>`;
   }
+  // "While Mega Evolved": each Mega's types, stats (base + IVs), CP at its level, and in the Mega Edition leagues the
+  // level/CP it's scaled down to and its IV rank as a Mega (Lee, 2026-12-02)
+  function megaHTML(e, m) {
+    const list = megaForms(e, m, true);
+    if (!list.length) return '';
+    const iv = ivOk(m) ? m.iv.map(Number) : null;
+    const lv = m.level === '' || m.level == null ? null : Number(m.level) + (m.bb ? 1 : 0);
+    return list.map(({ me, lv: ml, name, icon }) => {
+      const st = me.stats.map((b, i) => `<span class="mg-st"><span class="hint">${['Attack', 'Defense', 'HP'][i]}</span> <b>${iv ? b + iv[i] : b}</b>${iv ? ` <span class="hint">(${b} + ${iv[i]})</span>` : ''}</span>`).join('');
+      const now = iv && lv ? PvP.cp(me.stats, iv, lv) : null;
+      const rows = PvP.LEAGUES.filter((L) => L.tag !== 'little').map((L) => {
+        const head = `<img class="t-ico" src="img/gbl/${L.tag}-mega.webp" alt=""><b>${L.name}: Mega Edition</b>`;
+        if (!iv) return `<div class="mg-lg">${head} <span class="hint">Enter all three IVs to see this.</span></div>`;
+        if (L.cap === Infinity) return `<div class="mg-lg">${head} <span class="hint">No cap${now ? `: CP <b>${fmt(now)}</b> at its level` : ''}.</span></div>`;
+        const r = PvP.rank(me, iv, L.cap, m.bb), parts = [];
+        if (lv) {
+          const sc = PvP.megaScaled(me, iv, lv, L.cap);
+          parts.push(sc.scaled ? `Scaled down to level <b>${sc.level}</b>, CP <b>${fmt(sc.cp)}</b>.` : `CP <b>${fmt(sc.cp)}</b> at its level, under the cap.`);
+          const rd = PvP.megaReady(me, m, L);
+          if (ml) parts.push(rd.ok ? '<span class="ev-ok">Battle-ready.</span>' : rd.need ? `Battle-ready at level ${rd.need}.` : '');
+        } else parts.push('Add its level to see its scaled CP.');
+        if (r) parts.push(`IV rank as a Mega <b>${fmt(r.rank)}</b> of ${fmt(r.of)} (${r.pct}% of the best), best at level ${r.level} / CP ${fmt(r.cp)}.`);
+        return `<div class="mg-lg">${head} <span class="hint">${parts.join(' ')}</span></div>`;
+      }).join('');
+      return `<div class="mg-box${ml ? '' : ' locked'}">
+        <div class="mg-head">${icon ? `<img class="mg-pic" src="${icon}" alt="">` : ''}<b>${esc(name)}</b> ${me.types.map((t) => Catalog.typeIcon(t, 'sm')).join('')}
+          <span class="hint">${ml ? `${tempLabel(e)} level ${MEGA[ml]}` : `${tempLabel(e)} level not unlocked yet, so it can't join Mega Edition rosters`}</span></div>
+        <div class="mg-stats">${st}${now ? `<span class="mg-st"><span class="hint">CP at level ${lv}</span> <b>${fmt(now)}</b></span>` : ''}</div>
+        ${rows}</div>`;
+    }).join('');
+  }
   // short card badges: "GL #37" for the leagues it's for (or counts for on its own)
   // Max moves, in a Dynamax-coloured box (Max Battles only): each with its icon and 3 "energy tank" segments for its level
   function maxLine(e, kind, m) {
@@ -347,6 +387,8 @@ window.MonPage = (function () {
             : `<label>${tempLabel(e)} level<select name="mega">${MEGA.slice(0, e.sm ? 5 : 4).map((x, i) => opt(i, x || 'None yet', megaLv(m) === i)).join('')}</select></label>`}
           ${hasMaxMoves(e, m.kind) ? ['Max Attack', ...guardSpirit(e)].map((n, i) => `<label title="${n}"><span${i ? '' : ' id="maxName"'}>${i ? `<img class="t-ico sm" src="img/kinds/${['', 'max-guard', 'max-spirit'][i]}.webp" alt="">${n}` : maxName(e, m)}</span><select name="mm${i}">${[0, 1, 2, 3].map((x) => opt(x, x ? 'Level ' + x : 'Not unlocked', Number(m.maxMoves[i]) === x)).join('')}</select></label>`).join('') : ''}
         </div>
+        ${canMega(e, m) && e.ms ? `<h3>${e.primal ? 'During Primal Reversion' : 'While Mega Evolved'} <span class="hint">(Mega stats; in Mega Edition leagues its level is lowered to fit the cap)</span></h3>
+        <div class="mg-wrap" id="megaBox">${megaHTML(e, m)}</div>` : ''}
         <h3>Notes</h3>
         <div class="grid">
           <label class="full">Tags <input name="tags" value="${esc((m.tags || []).join(', '))}" placeholder="e.g. Great League, raid attacker"></label>
@@ -398,12 +440,15 @@ window.MonPage = (function () {
       if (ev.target.name === 'level' || ev.target.name === 'lg') {
         document.getElementById('lgBox').innerHTML = leagueHTML(Catalog.BYID[m.entry] || current, m);
       }
+      const mb = document.getElementById('megaBox');
+      if (mb) mb.innerHTML = megaHTML(Catalog.BYID[m.entry] || current, m);
       if (['cp', 'iv0', 'iv1', 'iv2', 'bb'].includes(ev.target.name)) {
         const e = Catalog.BYID[m.entry] || current;
         const lv = lvList(e, m);
         if (lv.length === 1) { m.level = lv[0].level; f.elements.level.value = lv[0].level; }
         document.getElementById('lgBox').innerHTML = leagueHTML(e, m);
         document.getElementById('lvHint').innerHTML = lvText(m, lv);
+        if (mb) mb.innerHTML = megaHTML(e, m);
       }
     };
     f.onsubmit = (ev) => {
@@ -430,5 +475,5 @@ window.MonPage = (function () {
     if (main && main.L.cap !== Infinity) return main.r.ok === true;
     return m.level !== '' && m.level != null && Number(m.level) >= 50;
   }
-  return { open, cpOf, levelsFor, rankFor, trained };
+  return { open, cpOf, levelsFor, rankFor, trained, megaForms };
 })();

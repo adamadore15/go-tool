@@ -378,3 +378,15 @@ label .mg-ico { width: 18px; height: 18px; margin-right: 4px; vertical-align: mi
 .mg-stats { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .mg-lg { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
 .mg-lg .t-ico { width: 18px; height: 18px; align-self: center; }
+
+/* Mega CP in the Mega level colour (like the game), the card's Mega switch, the plus move */
+.cp-mega.mega { color: #e84a85; } .cp-mega.primal-alpha { color: #2f7fe0; } .cp-mega.primal-omega { color: #e0462f; }
+.mg-toggle { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px 1px 3px; border-radius: 999px; font-size: 11px;
+  font-weight: 600; border: 1px solid var(--line); background: var(--panel, transparent); color: inherit; opacity: .8; cursor: pointer; }
+.mg-toggle img { width: 14px; height: 14px; border-radius: 50%; background: #5a5d66; padding: 2px; }
+.mg-toggle:hover { opacity: 1; }
+.mg-toggle.on { opacity: 1; border-color: #e84a85; color: #e84a85; } .mg-toggle.on img { background: #e84a85; }
+.mg-toggle.primal-alpha.on { border-color: #2f7fe0; color: #2f7fe0; } .mg-toggle.primal-alpha.on img { background: #2f7fe0; }
+.mg-toggle.primal-omega.on { border-color: #e0462f; color: #e0462f; } .mg-toggle.primal-omega.on img { background: #e0462f; }
+.st-mv.plus .move b, .st-mv.plus .move { color: #e84a85; font-weight: 600; }
+.mg-plus { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

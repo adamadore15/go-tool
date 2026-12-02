@@ -64,7 +64,13 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 - **Mega stats** (2026-12-02): `ms` in dex.js = each Mega's / Primal's own stats and types from `tempEvoOverrides`, keyed like
   `megas` (`M` = plain Mega or Primal, `X`, `Y`). `PvP.megaOf(e, k)` turns one into an entry-like object for `cp`/`rank`/`ready`.
   The log form's "While Mega Evolved" panel shows types, stats (base + IVs), CP at its level, and per Mega Edition league the
-  level/CP it is scaled down to (`PvP.megaScaled`) and its IV rank as a Mega.
+  level/CP it is scaled down to (`PvP.megaScaled`) and its IV rank as a Mega. `ms[k].pm` = the Mega's extra "plus" charged move
+  (`specialMove` in the game data; the move id `TEMP_EVOLUTION_MEGA_…` is in moves.js, named after the regular move with the
+  same `vfxName` + "+", e.g. Night Shade+). Species cards have a Mega switch (`megaView`, not saved; cycles regular → each
+  unlocked Mega): it shows the Mega icon, name, Mega CP and the plus move as a 4th move row. Mega CP is drawn in the Mega
+  level colour (`.cp-mega`: pink, Primal Kyogre blue, Primal Groudon red), on cards, the panel and the GBL roster.
+  Mega icons: every species with `ms` (`mega-{dex}-{k}.webp`, Primal = `pm{dex}.fPRIMAL`); a brand-new Mega without a
+  PokeMiners icon yet (Clefable, 2026-12-02) shows its regular icon until the daily refresh finds one.
 - Shadow Pokémon can't Mega Evolve: no Mega level field or circles for `kind: shadow` (`canMega` in pokemon.js).
 - `primal` (Kyogre/Groudon: their Mega level is shown as "Primal level") and `sm` (species can reach Mega level 4,
   "Super Max", from `MEGA_EVOLUTION_LEVEL_4_*` templates; added to the game a few at a time) come from the game master.

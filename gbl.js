@@ -254,12 +254,13 @@ window.GBL = (function () {
     const f = fmt(s, rosterFormat), R = roster(f), L = LEAGUE_OF[f.league];
     const card = ({ m, e, rd, r, mg, sc }) => {
       const icon = (mg && mg.icon) || Catalog.iconSrc(e, m.shiny, Catalog.kindOf(m) === 'gmax', m.gender === 'f');
-      const cpLine = mg ? (sc ? `${sc.scaled ? `CP ${fmtN(sc.cp)} (scaled to Lv ${sc.level})` : `CP ${fmtN(sc.cp)} · Lv ${sc.level}`}` : 'Add its IVs and level to see its CP')
+      const cls = `cp-mega ${e.primal ? (e.num === 382 ? 'primal-alpha' : 'primal-omega') : 'mega'}`;
+      const cpLine = mg ? (sc ? `<b class="${cls}">CP ${fmtN(sc.cp)}</b>${sc.scaled ? ` (scaled to Lv ${sc.level})` : ` · Lv ${sc.level}`}` : 'Add its IVs and level to see its CP')
         : [m.cp ? `CP ${m.cp}` : '', m.level ? `Lv ${m.level}` : ''].filter(Boolean).join(' · ');
       return `<button type="button" class="mon-card${mg ? ' mega' : ''}" data-entry="${esc(e.id)}">
         ${icon ? `<img class="ico" src="${icon}" alt="">` : '<span class="ico none"></span>'}
         <div class="mon-body"><div><b>${esc(mg ? (m.nick ? `${m.nick} · ${mg.name}` : mg.name) : m.nick || e.name)}</b>${e.form ? ` <span class="form">${esc(e.form)}</span>` : ''}</div>
-        <div class="mon-stats">${[cpLine, r ? `${L.short} #${r.rank}` : ''].filter(Boolean).join(' · ')}</div>
+        <div class="mon-stats"><span>${[cpLine, r ? `${L.short} #${r.rank}` : ''].filter(Boolean).join(' · ')}</span></div>
         <div class="hint">${rd.ok ? '<span class="ev-ok">Battle-ready</span>' : esc(rd.why)}</div></div></button>`;
     };
     const group = (title, list, cls) => list.length ? `<h3>${title} <span class="hint">(${list.length})</span></h3><div class="mon-list ${cls || ''}">${list.map(card).join('')}</div>` : '';

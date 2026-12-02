@@ -8,7 +8,7 @@ Source: PokeMiners pogo_assets, "Images/Pokemon - 256x256/Addressable Assets", n
 Writes sprites/{id}.webp, sprites/{id}.s.webp and sprites/index.js
   (window.GOSPRITES = { id: flags }: n = normal icon, s = shiny, f = female, g = female shiny).
 Entries with no icon of their own fall back to the species' main icon in the app.
-Also: Gigantamax icons (gmax-{dex}.webp), one icon per Mega for species with two or more (mega-{dex}-{X|Y|Z|M}.webp,
+Also: Gigantamax icons (gmax-{dex}.webp), one icon per Mega or Primal (mega-{dex}-{X|Y|Z|M}.webp,
 GOSPRITES_MEGA), and costumes that have an icon but no entry in the game data (old event costumes such as the
 Sleep Cap Snorlax): they are listed in GOCOSTUMES = { id: [dex, label, noEvolve] } and the Catalog adds them.
 Needs Pillow (pip install pillow).
@@ -189,14 +189,15 @@ def main():
                 flags += 'n' if suffix == '.icon.png' else 's'
         if flags:
             gmax[n] = flags
-    # one icon per Mega for species with more than one (Charizard X / Y, ...): mega-{dex}-{letter}.webp
+    # one icon per Mega / Primal (Venusaur, Charizard X / Y, Primal Kyogre, ...): mega-{dex}-{letter}.webp ('M' = the
+    # plain Mega or the Primal). Every species with Mega stats ('ms' in dex.js) gets one when PokeMiners has it.
     megas = {}
     for e in dex:
-        if len(e.get('megas') or []) < 2 or e['num'] in megas:
+        if not e.get('ms') or e['num'] in megas:
             continue
         got = {}
-        for k in e['megas']:
-            name = f"pm{e['num']}.fMEGA" + ('' if k == 'M' else '_' + k)
+        for k in (e.get('megas') or list(e['ms'])):
+            name = f"pm{e['num']}." + (('fPRIMAL' if e.get('primal') else 'fMEGA') + ('' if k == 'M' else '_' + k))
             flags = ''
             for suffix, out, flag in (('.icon.png', '', 'n'), ('.s.icon.png', '.s', 's')):
                 path = os.path.join(OUT, f"mega-{e['num']}-{k}{out}.webp")

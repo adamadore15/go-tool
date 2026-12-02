@@ -45,12 +45,27 @@ window.MonPage = (function () {
     return keys.map((k) => ({ k, me: PvP.megaOf(e, k), lv: megaKeys(e) ? megaLv(m, k) : megaLv(m), name: megaFull(e, k), icon: megaIcon(e, k, m.shiny) }))
       .filter((x) => x.me && (all || x.lv > 0));
   }
+  // the Mega's extra "plus" charged move (a move id in moves.js), if it has one
+  const plusMove = (e, k) => { const id = ((e.ms || {})[k] || {}).pm; return id && MOVES[id] ? id : null; };
+  // Mega CP at its own level (+1 for a Best Buddy), when its IVs and level are in
+  function megaCP(mg, m) {
+    if (!m.iv || m.iv.some((x) => x === '' || x == null) || m.level === '' || m.level == null) return null;
+    return PvP.cp(mg.me.stats, m.iv.map(Number), Number(m.level) + (m.bb ? 1 : 0)).toLocaleString('en-US');
+  }
+  // Mega level colour: pink, or Kyogre blue / Groudon red
+  const megaSym = (e) => (e.primal ? (e.num === 382 ? 'primal-alpha' : 'primal-omega') : 'mega');
+  // the card's Mega switch: shows the Mega icon; on, it names the Mega it's showing
+  function megaSwitch(e, m, mg) {
+    return `<span class="mg-toggle ${megaSym(e)}${mg ? ' on' : ''}" role="button" tabindex="0" data-mtoggle="${m.uid}"
+      title="${mg ? 'Showing ' + esc(mg.name) + '. Click to switch' : 'Show it ' + (e.primal ? 'in Primal Reversion' : 'Mega Evolved')}"><img src="img/kinds/${megaSym(e)}.webp" alt="">${mg ? (mg.k === 'M' ? 'On' : mg.k) : 'Off'}</span>`;
+  }
   // Return for Purified Pokémon, Frustration for Shadow ones (Lee, 2026-11-30): not in any species' own move list
   const KIND_MOVES = { purified: ['RETURN'], shadow: ['FRUSTRATION'] };
   const KINDS = { regular: 'Regular', shadow: 'Shadow', purified: 'Purified', dynamax: 'Dynamax', gmax: 'Gigantamax' };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const moveName = (id) => (MOVES[id] && MOVES[id].n) || String(id || '').replace(/_FAST$/, '').toLowerCase().replace(/(^|_)(\w)/g, (_, a, b) => (a ? ' ' : '') + b.toUpperCase());
   let current = null; // species entry the page is showing
+  const megaView = {};  // uid -> Mega letter a card is showing Mega Evolved (not saved; every card starts regular)
 
   // ---- CP / level maths (from the game data) ----
   function cpmAt(level) {
@@ -94,6 +109,14 @@ window.MonPage = (function () {
     document.getElementById('monAdd').onclick = () => edit(null);
     document.getElementById('monRules').addEventListener('change', onRule);
     document.getElementById('monList').addEventListener('click', (ev) => {
+      // the Mega switch on a card flips it between regular and Mega Evolved (each Mega in turn) instead of opening it
+      const t = ev.target.closest('[data-mtoggle]');
+      if (t) {
+        const m = Store.mons().find((x) => x.uid === t.dataset.mtoggle), e = m && (Catalog.BYID[m.entry] || current);
+        const ks = e ? megaForms(e, m).map((x) => x.k) : [], i = ks.indexOf(megaView[m.uid]);
+        megaView[m.uid] = ks[i + 1];   // regular -> first Mega -> second Mega -> regular
+        render(); return;
+      }
       const c = ev.target.closest('[data-uid]');
       if (c) edit(Store.mons().find((m) => m.uid === c.dataset.uid));
     });
@@ -152,16 +175,19 @@ window.MonPage = (function () {
   function cardHTML(m) {
     const e = Catalog.BYID[m.entry] || current;
     const kind = Catalog.kindOf(m);
-    const icon = Catalog.iconSrc(e, m.shiny, kind === 'gmax', m.gender === 'f');
+    const megas = megaForms(e, m), mg = megas.find((x) => x.k === megaView[m.uid]);
+    const icon = (mg && mg.icon) || Catalog.iconSrc(e, m.shiny, kind === 'gmax', m.gender === 'f');
     const badges = [];
     const sex = m.gender === 'm' ? '♂' : m.gender === 'f' ? '♀' : '';
     const tags = (m.tags || []).map((t) => '#' + t);
     // fast move on its own line, the charged move(s) on the next
     const mv = (id) => `<span class="move">${Catalog.typeIcon(MOVES[id] && MOVES[id].t)}${esc(moveName(id))}</span>`;
     // three rows, each beside one IV bar: fast move / charged move / second charged move (its row stays, even if empty)
-    const ivs = ivRows(m), mvIds = [m.fast, (m.charged || [])[0], (m.charged || [])[1]];
-    const stats = ivs || mvIds.some(Boolean) ? `<div class="c-stats">${[0, 1, 2].map((i) =>
-      `<span class="st-iv">${ivs ? ivs[i] : ''}</span><span class="st-mv hint">${mvIds[i] ? mv(mvIds[i]) : ''}</span>`).join('')}</div>` : '';
+    // Mega Evolved, a Mega with a plus move shows it as a fourth row
+    const ivs = ivRows(m), mvIds = [m.fast, (m.charged || [])[0], (m.charged || [])[1]], plus = mg && plusMove(e, mg.k);
+    if (plus) mvIds.push(plus);
+    const stats = ivs || mvIds.some(Boolean) ? `<div class="c-stats">${mvIds.map((id, i) =>
+      `<span class="st-iv">${ivs ? ivs[i] || '' : ''}</span><span class="st-mv hint${id === plus ? ' plus' : ''}">${id ? mv(id) : ''}</span>`).join('')}</div>` : '';
     const maxm = hasMaxMoves(e, kind) && m.maxMoves && m.maxMoves.some(Boolean)
       ? maxLine(e, kind, m) : '';
     // card layout (grid): picture | name + CP, then IV bars beside fast / charged / 2nd charged move (c-stats, full width), then the Max Battles box (full width), then tags and notes; Mega level sits on the CP line and the rest
@@ -170,8 +196,8 @@ window.MonPage = (function () {
     return `<button type="button" class="mon-card" data-uid="${m.uid}">
       <span class="c-pic">${pic}</span>
       <div class="c-head">
-        <div class="c-name">${kind !== 'regular' ? `<span class="kind k-${kind}">${KINDS[kind]}</span> ` : ''}${m.bb ? '<img class="bb-ribbon" src="img/kinds/buddy.webp" alt="Best Buddy" title="Best Buddy">' : ''}<b>${esc(m.nick || e.name)}</b>${sex ? ` <span class="sex ${m.gender}" title="${m.gender === 'm' ? 'Male' : 'Female'}">${sex}</span>` : ''}${e.form ? ` <span class="form">${esc(e.form)}</span>` : ''}</div>
-        <div class="mon-stats">${m.cp ? `<b>CP ${m.cp}</b>` : ''}${megaPips(e, m)}</div>
+        <div class="c-name">${kind !== 'regular' ? `<span class="kind k-${kind}">${KINDS[kind]}</span> ` : ''}${m.bb ? '<img class="bb-ribbon" src="img/kinds/buddy.webp" alt="Best Buddy" title="Best Buddy">' : ''}<b${mg && m.nick ? ` title="${esc(m.nick)}"` : ''}>${esc(mg ? mg.name : m.nick || e.name)}</b>${sex ? ` <span class="sex ${m.gender}" title="${m.gender === 'm' ? 'Male' : 'Female'}">${sex}</span>` : ''}${e.form ? ` <span class="form">${esc(e.form)}</span>` : ''}</div>
+        <div class="mon-stats">${mg ? `<b class="cp-mega ${megaSym(e)}" title="CP while ${mg.name.replace(/^Primal/, 'in Primal Reversion').replace(/^Mega/, 'Mega Evolved')}">CP ${megaCP(mg, m) || '?'}</b>` : m.cp ? `<b>CP ${m.cp}</b>` : ''}${megaPips(e, m)}${megas.length ? megaSwitch(e, m, mg) : ''}</div>
       </div>
       ${stats}
       <div class="c-bar">${levelBar(e, m, main)}</div>
@@ -231,9 +257,9 @@ window.MonPage = (function () {
     if (!list.length) return '';
     const iv = ivOk(m) ? m.iv.map(Number) : null;
     const lv = m.level === '' || m.level == null ? null : Number(m.level) + (m.bb ? 1 : 0);
-    return list.map(({ me, lv: ml, name, icon }) => {
+    return list.map(({ k, me, lv: ml, name, icon }) => {
       const st = me.stats.map((b, i) => `<span class="mg-st"><span class="hint">${['Attack', 'Defense', 'HP'][i]}</span> <b>${iv ? b + iv[i] : b}</b>${iv ? ` <span class="hint">(${b} + ${iv[i]})</span>` : ''}</span>`).join('');
-      const now = iv && lv ? PvP.cp(me.stats, iv, lv) : null;
+      const now = iv && lv ? PvP.cp(me.stats, iv, lv) : null, pm = plusMove(e, k), P = pm && MOVES[pm];
       const rows = PvP.LEAGUES.filter((L) => L.tag !== 'little').map((L) => {
         const head = `<img class="t-ico" src="img/gbl/${L.tag}-mega.webp" alt=""><b>${L.name}: Mega Edition</b>`;
         if (!iv) return `<div class="mg-lg">${head} <span class="hint">Enter all three IVs to see this.</span></div>`;
@@ -251,7 +277,9 @@ window.MonPage = (function () {
       return `<div class="mg-box${ml ? '' : ' locked'}">
         <div class="mg-head">${icon ? `<img class="mg-pic" src="${icon}" alt="">` : ''}<b>${esc(name)}</b> ${me.types.map((t) => Catalog.typeIcon(t, 'sm')).join('')}
           <span class="hint">${ml ? `${tempLabel(e)} level ${MEGA[ml]}` : `${tempLabel(e)} level not unlocked yet, so it can't join Mega Edition rosters`}</span></div>
-        <div class="mg-stats">${st}${now ? `<span class="mg-st"><span class="hint">CP at level ${lv}</span> <b>${fmt(now)}</b></span>` : ''}</div>
+        <div class="mg-stats">${st}${now ? `<span class="mg-st"><span class="hint">CP at level ${lv}</span> <b class="cp-mega ${megaSym(e)}">${fmt(now)}</b></span>` : ''}</div>
+        ${P ? `<div class="mg-plus"><span class="hint">Extra charged move</span> <span class="move">${Catalog.typeIcon(P.t, 'sm')}<b>${esc(P.n)}</b></span>
+          <span class="hint">Battle League: ${P.pvp ? `${P.pvp[0]} power, ${-P.pvp[1]} energy` : '?'} · Raids: ${P.pve ? `${P.pve[0]} power` : '?'}</span></div>` : ''}
         ${rows}</div>`;
     }).join('');
   }

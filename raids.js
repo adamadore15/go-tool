@@ -9,6 +9,7 @@
 //
 // A raid (Store.raids()): { id, added, updated, date: 'YYYY-MM-DD',
 //   boss: dex entry id, mega: '' | 'M' | 'X' | 'Y' (a Mega or Primal raid), shadow: true (a Shadow raid),
+//   tier: '1' | '3' | 'mega' | 'legendary' (Lee's four, from Bulbapedia's Raid Battle (GO) table),
 //   win: true | false, time: seconds elapsed (number, may have tenths) | '',
 //   fast, charged: the boss's moves (ids in moves.js) | '', weather: key of WEATHER | '',
 //   team: [slot x6] (slot = { uid, mega?, snap: { cp, fast, charged } } a logged Pokémon, its moves and CP as they were
@@ -56,6 +57,45 @@ window.Raids = (function () {
     return (r.shadow ? 'Shadow ' : '') + base + (e.form ? ` (${e.form})` : '');
   }
   const bossKey = (r) => `${r.boss}|${r.mega || ''}|${r.shadow ? 1 : 0}`;
+
+  // ---- raid tiers (Lee, 2026-12-19): only these four. Time limits from Bulbapedia's Raid Battle (GO) table. ----
+  const TIERS = [
+    { k: '1', name: 'One-star', short: '1★', limit: 180 },
+    { k: '3', name: 'Three-star', short: '3★', limit: 180 },
+    { k: 'mega', name: 'Mega', short: 'Mega', limit: 300 },
+    { k: 'legendary', name: 'Legendary', short: 'Legendary', limit: 300 },
+  ];
+  const TIER = Object.fromEntries(TIERS.map((t) => [t.k, t]));
+  // Ultra Beasts (and Necrozma) show the Ultra Wormhole instead of the Legendary egg (Lee's list)
+  const ULTRA = new Set([793, 794, 795, 796, 797, 798, 799, 800, 803, 804, 805, 806]);
+  // pictures in img/raids/ (Lee supplies them); a tier without one shows its name
+  const TIER_PICS = new Set([]);
+  function tierPic(k, e) { return k === 'legendary' && e && ULTRA.has(e.num) ? 'ultra-wormhole' : k ? 'egg-' + k : null; }
+  function tierBadge(r, cls) {
+    const t = TIER[r.tier];
+    if (!t) return '';
+    const e = BYID[r.boss], pic = tierPic(t.k, e);
+    const name = t.k === 'legendary' && e && ULTRA.has(e.num) ? 'Ultra Beast' : t.name;
+    return TIER_PICS.has(pic) ? `<img class="tier-ico ${cls || ''}" src="img/raids/${pic}.webp" alt="${name}" title="${name} raid">`
+      : `<span class="tier-tag t-${t.k} ${cls || ''}" title="${name} raid">${t.k === 'legendary' && e && ULTRA.has(e.num) ? 'UB' : t.short}</span>`;
+  }
+  // a Mega raid is Mega; a Legendary, Mythical or Ultra Beast boss is Legendary; else the tier last used for that boss
+  function autoTier(r) {
+    const e = BYID[r.boss];
+    if (!e) return '';
+    if (r.mega) return 'mega';
+    if (e.cls || ULTRA.has(e.num)) return 'legendary';
+    const prev = Store.raids().filter((x) => x.boss === r.boss && x.tier && x.id !== r.id).sort((a, b) => ((b.updated || '') > (a.updated || '') ? 1 : -1))[0];
+    return prev ? prev.tier : '';
+  }
+  // how much of the tier's time limit the attempt used: green under half, amber to 80%, red past that
+  function timeBar(r, big) {
+    const t = TIER[r.tier];
+    if (!t || r.time === '' || r.time == null) return '';
+    const f = Math.min(1, r.time / t.limit), left = Math.max(0, t.limit - r.time);
+    const lvl = f < 0.5 ? 'ok' : f < 0.8 ? 'mid' : 'hi';
+    return `<span class="tbar ${lvl}${big ? ' big' : ''}" title="${fmtTime(r.time)} of ${fmtTime(t.limit)} (${Math.round(f * 100)}%), ${fmtTime(left)} left"><span style="width:${(f * 100).toFixed(1)}%"></span></span>${big ? `<span class="hint">${fmtTime(left)} left of ${fmtTime(t.limit)}</span>` : ''}`;
+  }
 
   // ---- dates and times ----
   function today() {
@@ -239,7 +279,9 @@ window.Raids = (function () {
         ${megas.length || e.shadow ? `<div class="seg-row">
           ${megas.length ? `<button type="button" class="pill${!r.mega ? ' on' : ''}" data-mega="">Normal</button>${megas.map((k) => `<button type="button" class="pill${r.mega === k ? ' on' : ''}" data-mega="${k}">${megaLabel(e, k)}</button>`).join('')}` : ''}
           ${e.shadow ? `<button type="button" class="pill${r.shadow ? ' on' : ''}" data-shadow="1">Shadow raid</button>` : ''}
-        </div>` : ''}`;
+        </div>` : ''}
+        <div class="hint">Raid tier</div>
+        <div class="seg-row tiers">${TIERS.map((t) => `<button type="button" class="pill tier${r.tier === t.k ? ' on' : ''}" data-tier="${t.k}">${tierBadge({ tier: t.k, boss: r.boss })}<span>${t.k === 'legendary' && ULTRA.has(e.num) ? 'Ultra Beast' : t.name}</span></button>`).join('')}</div>`;
     }
     function resultsHTML() {
       const res = searchBoss(query);
@@ -270,6 +312,7 @@ window.Raids = (function () {
           <label class="big-label" for="rqTime">Time elapsed</label>
           <div class="time-row"><input id="rqTime" class="big-input time" inputmode="decimal" placeholder="m:ss" value="${esc(r.timeText != null ? r.timeText : fmtTime(r.time))}" autocomplete="off">
             <span class="hint" id="rqTimeHint">${tl === null ? 'Type it like 1:42 or 142' : tl !== '' ? '= ' + fmtTime(tl) : 'From the summary screen. Digits only is fine: 142 = 1:42'}</span></div>
+          <div class="time-bar-row" id="rqBar">${tl ? timeBar({ tier: r.tier, time: tl }, true) : ''}</div>
         </section>
         <section class="rq-sec">
           <label class="big-label">Boss's moves</label>
@@ -333,6 +376,7 @@ window.Raids = (function () {
       } else if (ev.target.id === 'rqTime') {
         const tl = parseTime(ev.target.value);
         $('rqTimeHint').textContent = tl === null ? 'Type it like 1:42 or 142' : tl === '' ? '' : '= ' + fmtTime(tl);
+        $('rqBar').innerHTML = tl ? timeBar({ tier: r.tier, time: tl }, true) : '';
       }
     };
     // picking a team member only swaps that slot's picture; the slots are read when saving
@@ -352,10 +396,11 @@ window.Raids = (function () {
       const b = ev.target.closest('button');
       if (!b) return;
       readInputs();
-      if (b.dataset.pick) { r.boss = b.dataset.pick; r.mega = ''; r.shadow = false; r.fast = ''; r.charged = ''; query = ''; return draw(); }
-      if (b.dataset.again) { const [boss, mega, sh] = b.dataset.again.split('|'); Object.assign(r, { boss, mega, shadow: sh === '1', fast: '', charged: '' }); return draw(); }
+      if (b.dataset.pick) { r.boss = b.dataset.pick; r.mega = ''; r.shadow = false; r.fast = ''; r.charged = ''; r.tier = autoTier(r); query = ''; return draw(); }
+      if (b.dataset.again) { const [boss, mega, sh] = b.dataset.again.split('|'); Object.assign(r, { boss, mega, shadow: sh === '1', fast: '', charged: '' }); r.tier = autoTier(r); return draw(); }
+      if (b.dataset.tier) { r.tier = b.dataset.tier; return draw(); }
       if (b.id === 'rqChange') { r.boss = ''; query = ''; focusSearch = true; return draw(); }
-      if ('mega' in b.dataset) { r.mega = b.dataset.mega; if (r.mega) r.shadow = false; return draw(); }
+      if ('mega' in b.dataset) { r.mega = b.dataset.mega; if (r.mega) r.shadow = false; r.tier = autoTier(r) || r.tier; return draw(); }
       if (b.dataset.shadow) { r.shadow = !r.shadow; if (r.shadow) r.mega = ''; return draw(); }
       if (b.dataset.win) { r.win = b.dataset.win === '1'; return draw(); }
       if (b.dataset.fast) { r.fast = r.fast === b.dataset.fast ? '' : b.dataset.fast; return draw(); }
@@ -377,6 +422,7 @@ window.Raids = (function () {
         return opts.onDone && opts.onDone(null, 'deleted');
       }
       if (b.id === 'rqSave') {
+        if (!r.tier) { alert('Pick the raid tier.'); return; }
         if (r.win == null) { alert('Tap Win or Loss.'); return; }
         const tl = parseTime(r.timeText);
         if (tl === null) { alert('The time should look like 1:42 (or just 142).'); return; }
@@ -450,8 +496,8 @@ window.Raids = (function () {
     return `<button type="button" class="boss-card${g.best ? ' cleared' : ''}" data-boss="${esc(g.key)}">
       ${img(e ? icon(e, g.mega) : null, 'ico big', '')}
       <div class="boss-card-body">
-        <b>${esc(bossName(g))}</b>
-        <div class="best">${g.best ? `<span class="best-time">${fmtTime(g.best.time)}</span> <span class="hint">best clear</span>` : '<span class="hint">not cleared yet</span>'}</div>
+        <b>${esc(bossName(g))} ${tierBadge(g.list[0])}</b>
+        <div class="best">${g.best ? `<span class="best-time">${fmtTime(g.best.time)}</span> <span class="hint">best clear</span>${timeBar(g.best)}` : '<span class="hint">not cleared yet</span>'}</div>
         <div class="hint">${g.list.length} attempt${g.list.length === 1 ? '' : 's'} · ${g.wins} win${g.wins === 1 ? '' : 's'} · last ${dayLabel(g.last)}</div>
         ${g.noTeam ? `<span class="tag warn">${g.noTeam} need${g.noTeam === 1 ? 's' : ''} a team</span>` : ''}
       </div></button>`;
@@ -460,7 +506,7 @@ window.Raids = (function () {
     return `<button type="button" class="attempt${r === best ? ' best' : ''}" data-raid="${esc(r.id)}">
       <span class="a-date">${dayLabel(r.date)}</span>
       <span class="a-res ${r.win ? 'win' : 'loss'}">${r.win ? 'Win' : 'Loss'}</span>
-      <span class="a-time">${fmtTime(r.time) || '—'}${r === best ? ' 🏆' : ''}</span>
+      <span class="a-time">${fmtTime(r.time) || '—'}${r === best ? ' 🏆' : ''}${timeBar(r)}</span>
       <span class="a-moves">${[r.fast, r.charged].filter(Boolean).map(moveName).join(' / ') || '<span class="hint">moves not noted</span>'}</span>
       <span class="a-team">${teamHTML(r.team, true)}</span>
       <span class="a-note hint">${[r.weather ? WNAME[r.weather] : '', r.note].filter(Boolean).map(esc).join(' · ')}</span>
@@ -470,8 +516,8 @@ window.Raids = (function () {
     const e = BYID[g.boss];
     const rec = records(g);
     return `<div class="boss-page">
-      <div class="mon-head">${img(e ? icon(e, g.mega) : null, 'ico big', '')}<div><h2>${esc(bossName(g))}</h2>
-        <div class="hint">${g.best ? `Best clear <b class="best-time">${fmtTime(g.best.time)}</b> on ${dayLabel(g.best.date)}` : 'Not cleared yet'}${rec.length > 1 ? ` · record beaten ${rec.length - 1} time${rec.length === 2 ? '' : 's'} (${rec.map((x) => fmtTime(x.time)).join(' → ')})` : ''}</div></div>
+      <div class="mon-head">${img(e ? icon(e, g.mega) : null, 'ico big', '')}<div><h2>${esc(bossName(g))} ${tierBadge(g.list[0])}</h2>
+        <div class="hint">${g.best ? `Best clear <b class="best-time">${fmtTime(g.best.time)}</b> on ${dayLabel(g.best.date)} ${timeBar(g.best, true)}` : 'Not cleared yet'}${rec.length > 1 ? ` · record beaten ${rec.length - 1} time${rec.length === 2 ? '' : 's'} (${rec.map((x) => fmtTime(x.time)).join(' → ')})` : ''}</div></div>
         <div class="row" style="margin-left:auto"><button type="button" class="btn" id="raidAgain">+ Log another attempt</button><button type="button" class="btn ghost" id="raidBack">All bosses</button></div></div>
       <div class="attempts">${g.list.map((r) => attemptRow(r, g.best)).join('')}</div>
     </div>`;
@@ -513,7 +559,7 @@ window.Raids = (function () {
       const c = ev.target.closest('[data-boss]'); if (c) { openKey = c.dataset.boss; return renderPC(); }
       const a = ev.target.closest('[data-raid]'); if (a) return editPC(Store.raids().find((r) => r.id === a.dataset.raid));
       if (ev.target.id === 'raidBack') { openKey = null; return renderPC(); }
-      if (ev.target.id === 'raidAgain') { const g = groups().find((x) => x.key === openKey); if (g) editPC({ date: today(), boss: g.boss, mega: g.mega, shadow: g.shadow, win: null, time: '', fast: '', charged: '', weather: '', note: '', team: [] }); }
+      if (ev.target.id === 'raidAgain') { const g = groups().find((x) => x.key === openKey); if (g) editPC({ date: today(), boss: g.boss, mega: g.mega, shadow: g.shadow, tier: g.list[0].tier || '', win: null, time: '', fast: '', charged: '', weather: '', note: '', team: [] }); }
     });
     document.querySelectorAll('.tab[data-view]').forEach((t) => t.addEventListener('click', () => setTimeout(renderPC)));
     Store.on((ev) => { if (ev === 'raids' || ev === 'loaded') renderPC(); });
@@ -527,7 +573,7 @@ window.Raids = (function () {
     let editing = false;
     const newest = () => Store.raids().slice().sort((a, b) => ((b.added || '') > (a.added || '') ? 1 : -1));
     // a new attempt keeps the last boss and weather, since repeat attempts are the usual case
-    const fresh = (prev) => ({ date: today(), boss: prev ? prev.boss : '', mega: prev ? prev.mega || '' : '', shadow: prev ? !!prev.shadow : false,
+    const fresh = (prev) => ({ date: today(), boss: prev ? prev.boss : '', mega: prev ? prev.mega || '' : '', shadow: prev ? !!prev.shadow : false, tier: prev ? prev.tier || '' : '',
       win: null, time: '', fast: '', charged: '', weather: prev ? prev.weather || '' : '', note: '', team: [] });
     function show(raid) {
       editing = !!(raid && raid.id);
@@ -542,8 +588,8 @@ window.Raids = (function () {
     function recent() {
       const list = newest().slice(0, 20);
       $('recent').innerHTML = list.length ? `<h3>Recent attempts</h3>${list.map((r) => { const e = BYID[r.boss]; return `<button type="button" class="recent-row" data-raid="${esc(r.id)}">
-        ${img(e ? icon(e, r.mega) : null, 'ico sm', '')}<span class="r-name">${esc(bossName(r))}<br><span class="hint">${dayLabel(r.date)}${r.fast || r.charged ? ' · ' + [r.fast, r.charged].filter(Boolean).map(moveName).join(' / ') : ''}</span></span>
-        <span class="a-res ${r.win ? 'win' : 'loss'}">${r.win ? 'Win' : 'Loss'}</span><span class="a-time">${fmtTime(r.time)}</span></button>`; }).join('')}` : '';
+        ${img(e ? icon(e, r.mega) : null, 'ico sm', '')}<span class="r-name">${esc(bossName(r))} ${tierBadge(r)}<br><span class="hint">${dayLabel(r.date)}${r.fast || r.charged ? ' · ' + [r.fast, r.charged].filter(Boolean).map(moveName).join(' / ') : ''}</span></span>
+        <span class="a-res ${r.win ? 'win' : 'loss'}">${r.win ? 'Win' : 'Loss'}</span><span class="a-time">${fmtTime(r.time)}${timeBar(r)}</span></button>`; }).join('')}` : '';
     }
     $('recent').addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-raid]'); if (!b) return;
@@ -559,5 +605,5 @@ window.Raids = (function () {
   }
 
   if (PHONE) initPhone(); else initPC();
-  return { groups, parseTime, fmtTime, searchBoss, readSlot, render: renderPC, bossName };
+  return { TIERS, groups, parseTime, fmtTime, searchBoss, readSlot, render: renderPC, bossName };
 })();

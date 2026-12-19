@@ -452,3 +452,14 @@ body.phone { font-size: 16px; }
 .recent-row .a-time { min-width: 3.5em; text-align: right; }
 .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--ink); color: var(--bg);
   padding: 10px 18px; border-radius: 99px; z-index: 20; font-weight: 600; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+/* raid tiers and the time-used bar */
+.tier-ico { width: 22px; height: 22px; object-fit: contain; vertical-align: middle; }
+.tier-tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 99px; color: #fff; vertical-align: middle; }
+.tier-tag.t-1 { background: #bd4f86; } .tier-tag.t-3 { background: #c3a034; } .tier-tag.t-mega { background: #b32a4d; } .tier-tag.t-legendary { background: #4f4f4f; }
+.pill.tier { display: inline-flex; gap: 6px; align-items: center; }
+.tbar { display: block; height: 6px; width: 100%; min-width: 48px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 3px; }
+.tbar > span { display: block; height: 100%; border-radius: 99px; }
+.tbar.ok > span { background: var(--have); } .tbar.mid > span { background: #e0a020; } .tbar.hi > span { background: #c0392b; }
+.tbar.big { height: 10px; max-width: 320px; }
+.time-bar-row:empty { display: none; }
+.boss-page .hint .tbar.big { display: inline-block; width: 160px; vertical-align: middle; margin: 0 6px; }

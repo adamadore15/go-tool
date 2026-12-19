@@ -128,6 +128,12 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
   `1:42` or just `142`; stored as seconds.
 - Phone = on-the-spot fields only; the team is filled in later on the PC from a screenshot ("needs team" tags/filter).
 - A Shadow raid can't be a Mega raid. Mega bosses use the base species' movepool.
+- **Tiers** (Lee, 2026-12-19, from Bulbapedia "Raid Battle (GO)"): only One-star (180 s), Three-star (180 s), Mega (300 s),
+  Legendary (300 s). Auto-picked: Mega raid → Mega; `cls` legendary/mythic/ultra_beast → Legendary; else the tier last used
+  for that boss. Ultra Beasts + Necrozma (dex 793–800, 803–806, `ULTRA` in raids.js) show the Ultra Wormhole instead of the
+  Legendary egg. Pictures go in `img/raids/` (`egg-1`, `egg-3`, `egg-mega`, `egg-legendary`, `ultra-wormhole`, .webp), supplied
+  by Lee (not in PokeMiners' Images); list each one in `TIER_PICS`, until then a coloured text tag shows.
+- Time bar: share of the tier's time limit used (green < 50%, amber < 80%, red), with "time left" on the form and boss page.
 
 ## Save shape (`data/go-tool.json`)
 `{ version, savedAt, settings: { variants: {normal, shiny, …}, cats: {base, regional, form, costume} }, owned: { <entryId>: { <variant>: 1 | 'na' } }, mons: [ …logged Pokémon, fields documented at the top of pokemon.js ], gbl: { sets: [ …see top of gbl.js ], seasons: [ …pasted seasons, same shape as GBL_DATA.seasons + formats ] }, raids: [ …see top of raids.js ] }`

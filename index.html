@@ -12,7 +12,7 @@
   <nav class="tabs">
     <button class="tab active" data-view="catalog">Catalog</button>
     <button class="tab" data-view="gbl">Battle League</button>
-    <button class="tab" data-view="raids" disabled title="Coming later">Raids</button>
+    <button class="tab" data-view="raids">Raids</button>
   </nav>
   <div class="conn">
     <span id="connChip" class="chip">Saved in this browser</span>
@@ -64,6 +64,23 @@
   </section>
   <div id="gblBody"></div>
 </main>
+<main id="view-raids" hidden>
+  <section class="bar">
+    <input id="raidSearch" type="search" placeholder="Search a boss…" autocomplete="off">
+    <select id="raidShow" aria-label="Show">
+      <option value="all">All bosses</option>
+      <option value="team">Needs a team</option>
+      <option value="uncleared">Not cleared yet</option>
+    </select>
+    <button id="raidLog" class="btn">+ Log a raid</button>
+    <button id="raidSyncChip" class="chip sync" type="button" title="Phone sync"></button>
+    <button id="raidSyncBtn" class="btn ghost">Phone sync</button>
+  </section>
+  <div id="raidBody"></div>
+</main>
+<dialog id="raidDlg" class="wide"><div class="dlg quick" id="raidForm"></div></dialog>
+<datalist id="raidPick"></datalist>
+
 <dialog id="setDlg" class="wide"><form class="dlg" id="setForm" autocomplete="off"></form></dialog>
 <dialog id="seasonDlg" class="wide"><form class="dlg" id="seasonForm" autocomplete="off"></form></dialog>
 <datalist id="gblSpecies"></datalist>
@@ -107,5 +124,7 @@
 <script src="pokemon.js"></script>
 <script src="gbl-data.js"></script>
 <script src="gbl.js"></script>
+<script src="sync.js"></script>
+<script src="raids.js"></script>
 </body>
 </html>

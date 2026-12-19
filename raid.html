@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f6fdf">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Raid log">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="img/kinds/regular.webp">
+<title>GO Tool · Raid log</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-phone="1" class="phone">
+<header class="top phone-top">
+  <div class="brand">Raid log</div>
+  <button id="syncChip" class="chip sync" type="button"></button>
+</header>
+<main class="phone-main">
+  <button id="syncNudge" class="banner nudge" type="button" hidden>Sync is off: raids stay on this phone until you connect. Tap to set it up.</button>
+  <div id="quick" class="quick"></div>
+  <div id="recent" class="recent"></div>
+</main>
+<div id="toast" class="toast" hidden></div>
+
+<script src="dex.js"></script>
+<script src="moves.js"></script>
+<script src="dex-extra.js"></script>
+<script src="sprites/index.js"></script>
+<script src="store.js"></script>
+<script src="sync.js"></script>
+<script src="raids.js"></script>
+<script>
+  // works offline once it has been opened from a web address (not from a file)
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>

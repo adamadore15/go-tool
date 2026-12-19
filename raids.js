@@ -48,6 +48,10 @@ window.Raids = (function () {
     const src = SPR[e.id] ? e : mainIcon[e.num];
     return src ? `sprites/${encodeURIComponent(src.id)}.webp` : null;
   }
+  // a boss's picture; a Shadow raid's boss gets the Catalog's dark Shadow aura (Lee: tell Shadow raids apart at a glance)
+  const bossImg = (r, cls) => { const e = BYID[r.boss]; const pic = img(e ? icon(e, r.mega) : null, cls, '');
+    return r.shadow ? `<span class="ico-wrap aura-shadow">${pic}</span>` : pic; };
+  const shadowMark = (r) => (r.shadow ? '<img class="tier-ico shadow-mark" src="img/kinds/shadow.webp" alt="Shadow" title="Shadow raid">' : '');
   const img = (src, cls, alt) => src ? `<img class="${cls}" src="${src}" alt="${esc(alt || '')}" loading="lazy">` : `<span class="${cls} none">?</span>`;
   const moveName = (id) => (MOVES[id] && MOVES[id].n) || String(id || '').replace(/_FAST$/, '').toLowerCase().replace(/(^|_)(\w)/g, (_, a, b) => (a ? ' ' : '') + b.toUpperCase());
   // a move's type icon (img/types/, the same ones the Catalog uses), shown before its name
@@ -299,11 +303,11 @@ window.Raids = (function () {
       }
       const megas = megaKeys(e);
       return `<label class="big-label">Boss</label>
-        <div class="boss-pick">${img(icon(e, r.mega), 'ico big', '')}<div class="boss-pick-name"><b>${esc(bossName(r))}</b><span class="num">#${e.num}</span></div>
+        <div class="boss-pick">${bossImg(r, 'ico big')}<div class="boss-pick-name"><b>${esc(bossName(r))}</b><span class="num">#${e.num}</span></div>
           <button type="button" class="btn ghost" id="rqChange">Change</button></div>
         ${megas.length || e.shadow ? `<div class="seg-row">
           ${megas.length ? `<button type="button" class="pill${!r.mega ? ' on' : ''}" data-mega="">Normal</button>${megas.map((k) => `<button type="button" class="pill${r.mega === k ? ' on' : ''}" data-mega="${k}">${megaLabel(e, k)}</button>`).join('')}` : ''}
-          ${e.shadow ? `<button type="button" class="pill${r.shadow ? ' on' : ''}" data-shadow="1">Shadow raid</button>` : ''}
+          ${e.shadow ? `<button type="button" class="pill shadow-pill${r.shadow ? ' on' : ''}" data-shadow="1"><img class="tier-ico" src="img/kinds/shadow.webp" alt="">Shadow raid</button>` : ''}
         </div>` : ''}
         <div class="hint">Raid tier</div>
         <div class="seg-row tiers">${TIERS.filter((t) => (t.k === 'mega') === !!r.mega).map((t) => `<button type="button" class="pill tier${r.tier === t.k ? ' on' : ''}" data-tier="${t.k}">${tierBadge({ tier: t.k, boss: r.boss })}<span>${t.k === 'legendary' && ULTRA.has(e.num) ? 'Ultra Beast' : t.name}</span></button>`).join('')}</div>`;
@@ -312,7 +316,7 @@ window.Raids = (function () {
       const res = searchBoss(query);
       const rec = query ? [] : recentBosses(PHONE ? 8 : 10);
       return `<div class="boss-results">${res.map((x) => `<button type="button" class="boss-hit" data-pick="${esc(x.id)}">${img(icon(x), 'ico sm', '')}<span>${esc(x.name)}${x.form ? ` <span class="form">${esc(x.form)}</span>` : ''}</span><span class="num">#${x.num}</span></button>`).join('')}</div>
-        ${rec.length ? `<div class="hint">Recent bosses</div><div class="boss-chips">${rec.map((x) => `<button type="button" class="boss-chip" data-again="${esc(bossKey(x))}">${img(icon(BYID[x.boss], x.mega), 'ico sm', '')}<span>${esc(bossName(x))}</span></button>`).join('')}</div>` : ''}`;
+        ${rec.length ? `<div class="hint">Recent bosses</div><div class="boss-chips">${rec.map((x) => `<button type="button" class="boss-chip" data-again="${esc(bossKey(x))}">${bossImg(x, 'ico sm')}<span>${esc(bossName(x))}</span></button>`).join('')}</div>` : ''}`;
     }
     function movePills(list, sel, attr) {
       return list.map((id) => `<button type="button" class="pill mv${sel === id ? ' on' : ''}" data-${attr}="${esc(id)}">${moveType(id)}${esc(moveName(id))}</button>`).join('');
@@ -525,10 +529,10 @@ window.Raids = (function () {
   let pcQuery = '', pcShow = 'all', openKey = null;
   function bossCard(g) {
     const e = BYID[g.boss];
-    return `<button type="button" class="boss-card${g.best ? ' cleared' : ''}" data-boss="${esc(g.key)}">
-      ${img(e ? icon(e, g.mega) : null, 'ico big', '')}
+    return `<button type="button" class="boss-card${g.best ? ' cleared' : ''}${g.shadow ? ' shadow' : ''}" data-boss="${esc(g.key)}">
+      ${bossImg(g, 'ico big')}
       <div class="boss-card-body">
-        <b>${esc(bossName(g))} ${tierBadge(g.list[0])}</b>
+        <b>${esc(bossName(g))} ${tierBadge(g.list[0])}${shadowMark(g)}</b>
         <div class="best">${g.best ? `<span class="best-time">${fmtTime(g.best.time)}</span> <span class="hint">best clear</span>${timeBar(g.best)}` : '<span class="hint">not cleared yet</span>'}</div>
         <div class="hint">${g.list.length} attempt${g.list.length === 1 ? '' : 's'} · ${g.wins} win${g.wins === 1 ? '' : 's'} · last ${dayLabel(g.last)}</div>
         ${g.noTeam ? `<span class="tag warn">${g.noTeam} need${g.noTeam === 1 ? 's' : ''} a team</span>` : ''}
@@ -548,7 +552,7 @@ window.Raids = (function () {
     const e = BYID[g.boss];
     const rec = records(g);
     return `<div class="boss-page">
-      <div class="mon-head">${img(e ? icon(e, g.mega) : null, 'ico big', '')}<div><h2>${esc(bossName(g))} ${tierBadge(g.list[0])}</h2>
+      <div class="mon-head">${bossImg(g, 'ico big')}<div><h2>${esc(bossName(g))} ${tierBadge(g.list[0])}${shadowMark(g)}</h2>
         <div class="hint">${g.best ? `Best clear <b class="best-time">${fmtTime(g.best.time)}</b> on ${dayLabel(g.best.date)} ${timeBar(g.best, true)}` : 'Not cleared yet'}${rec.length > 1 ? ` · record beaten ${rec.length - 1} time${rec.length === 2 ? '' : 's'} (${rec.map((x) => fmtTime(x.time)).join(' → ')})` : ''}</div></div>
         <div class="row" style="margin-left:auto"><button type="button" class="btn" id="raidAgain">+ Log another attempt</button><button type="button" class="btn ghost" id="raidBack">All bosses</button></div></div>
       <div class="attempts">${g.list.map((r) => attemptRow(r, g.best)).join('')}</div>
@@ -619,8 +623,8 @@ window.Raids = (function () {
     }
     function recent() {
       const list = newest().slice(0, 20);
-      $('recent').innerHTML = list.length ? `<h3>Recent attempts</h3>${list.map((r) => { const e = BYID[r.boss]; return `<button type="button" class="recent-row" data-raid="${esc(r.id)}">
-        ${img(e ? icon(e, r.mega) : null, 'ico sm', '')}<span class="r-name">${esc(bossName(r))} ${tierBadge(r)}${weatherIcon(r.weather, 'sm')}<br><span class="hint">${dayLabel(r.date)}${r.fast || r.charged ? ' · ' + moveLine([r.fast, r.charged], r.weather) : ''}${effectTags(r)}</span></span>
+      $('recent').innerHTML = list.length ? `<h3>Recent attempts</h3>${list.map((r) => { const e = BYID[r.boss]; return `<button type="button" class="recent-row${r.shadow ? ' shadow' : ''}" data-raid="${esc(r.id)}">
+        ${bossImg(r, 'ico sm')}<span class="r-name">${esc(bossName(r))} ${tierBadge(r)}${shadowMark(r)}${weatherIcon(r.weather, 'sm')}<br><span class="hint">${dayLabel(r.date)}${r.fast || r.charged ? ' · ' + moveLine([r.fast, r.charged], r.weather) : ''}${effectTags(r)}</span></span>
         <span class="a-res ${r.win ? 'win' : 'loss'}">${r.win ? 'Win' : 'Loss'}</span><span class="a-time">${fmtTime(r.time)}${timeBar(r)}</span></button>`; }).join('')}` : '';
     }
     $('recent').addEventListener('click', (ev) => {

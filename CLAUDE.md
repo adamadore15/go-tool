@@ -127,7 +127,9 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 - All raids are solo (Lee): no friendship or party fields. Time is **time elapsed** (what the summary screen shows); typed as
   `1:42` or just `142`; stored as seconds.
 - Phone = on-the-spot fields only; the team is filled in later on the PC from a screenshot ("needs team" tags/filter).
-- A Shadow raid can't be a Mega raid. Mega bosses use the base species' movepool.
+- A Shadow raid can't be a Mega raid (picking one turns the other off); 1★, 3★ and Legendary can be Shadow. Mega bosses use the
+  base species' movepool. Shadow raids look different (Lee): the Catalog's dark Shadow aura on the boss, the Shadow icon by its
+  name, a purple-tinted card/row, a purple "Shadow raid" pill.
 - **Tiers** (Lee, 2026-12-19, from Bulbapedia "Raid Battle (GO)"): only One-star (180 s), Three-star (180 s), Mega (300 s),
   Legendary (300 s). A Mega boss is always (and only) the Mega tier, so the form offers just that pill; non-Mega bosses get 1★/3★/Legendary. Auto-picked: `cls` legendary/mythic/ultra_beast → Legendary; else the tier last used
   for that boss. Ultra Beasts + Necrozma (dex 793–800, 803–806, `ULTRA` in raids.js) show the Ultra Wormhole instead of the

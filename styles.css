@@ -452,3 +452,47 @@ body.phone { font-size: 16px; }
 .recent-row .a-time { min-width: 3.5em; text-align: right; }
 .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--ink); color: var(--bg);
   padding: 10px 18px; border-radius: 99px; z-index: 20; font-weight: 600; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+/* raid tiers and the time-used bar */
+.tier-ico { width: 22px; height: 22px; object-fit: contain; vertical-align: middle; }
+.tier-tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 99px; color: #fff; vertical-align: middle; }
+.tier-tag.t-1 { background: #bd4f86; } .tier-tag.t-3 { background: #c3a034; } .tier-tag.t-mega { background: #b32a4d; } .tier-tag.t-legendary { background: #4f4f4f; }
+.pill.tier { display: inline-flex; gap: 6px; align-items: center; }
+.tbar { display: block; height: 6px; width: 100%; min-width: 48px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 3px; }
+.tbar > span { display: block; height: 100%; border-radius: 99px; }
+.tbar.ok > span { background: var(--have); } .tbar.mid > span { background: #e0a020; } .tbar.hi > span { background: #c0392b; }
+.tbar.big { height: 10px; max-width: 320px; }
+.time-bar-row:empty { display: none; }
+.boss-page .hint .tbar.big { display: inline-block; width: 160px; vertical-align: middle; margin: 0 6px; }
+.w-ico { width: 34px; height: 34px; object-fit: contain; display: block; }
+.w-ico.sm { width: 20px; height: 20px; display: inline-block; vertical-align: middle; margin-right: 4px; }
+.pill.w-pill { padding: 4px 10px; border-radius: 12px; }
+.pill.w-pill.on { background: color-mix(in srgb, var(--accent) 25%, var(--panel)); border-color: var(--accent); border-width: 2px; }
+.tier-ico { width: 24px; height: 24px; }
+.pills.weather { display: grid; grid-template-columns: repeat(7, minmax(0, 52px)); gap: 6px; }
+.pills.weather .w-pill { padding: 4px 0; display: grid; place-items: center; }
+.mt-ico { width: 20px; height: 20px; object-fit: contain; vertical-align: middle; margin-right: 5px; flex: none; }
+.pill.mv { display: inline-flex; align-items: center; }
+.mv-name { white-space: nowrap; margin-right: 8px; }
+.mv-name .mt-ico { width: 16px; height: 16px; margin-right: 3px; }
+.mv-name.boosted { background: color-mix(in srgb, #f5b800 22%, transparent); border: 1px solid #e0a020; border-radius: 99px; padding: 1px 4px 1px 3px; }
+.boost-ico { width: 16px; height: 16px; object-fit: contain; vertical-align: middle; margin-left: 3px; }
+.fx-tag { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: var(--ink); border: 1px solid var(--line);
+  border-radius: 99px; padding: 1px 8px 1px 3px; margin-right: 6px; white-space: nowrap; vertical-align: middle; }
+.fx-tag .mt-ico { width: 14px; height: 14px; margin: 0; }
+.a-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+/* adventure effects: banner cards to pick, portrait tags in lists */
+.fx-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.fx-card { position: relative; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 6px 12px 6px 6px; cursor: pointer;
+  font: inherit; font-weight: 700; font-size: 16px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); text-align: left;
+  border: 2px solid var(--line); border-radius: 12px; background-size: cover; background-position: center; overflow: hidden;
+  filter: grayscale(.85); opacity: .7; }
+.fx-card.on { filter: none; opacity: 1; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.fx-por { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; background: #dfe9ef; flex: none; }
+.fx-por.big { width: 48px; height: 48px; border: 2px solid #fff; }
+.fx-tag .fx-por { margin: 0; }
+/* Shadow raids: dark aura on the boss (as in the Catalog), the Shadow icon, a purple-tinted card */
+.shadow-mark { margin-left: 4px; }
+.pill.shadow-pill { display: inline-flex; align-items: center; gap: 6px; }
+.pill.shadow-pill.on { background: #4a2470; border-color: #4a2470; color: #fff; }
+.boss-card.shadow, .recent-row.shadow { background: linear-gradient(90deg, color-mix(in srgb, #5f238c 16%, var(--panel)), var(--panel) 70%); border-color: color-mix(in srgb, #5f238c 45%, var(--line)); }
+.boss-card.shadow.cleared { border-left-color: var(--have); }

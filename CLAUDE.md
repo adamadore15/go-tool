@@ -33,7 +33,7 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 | `gbl-data.js` | `GBL_DATA`: rating milestones (Ace 2,000 / Veteran 2,500 / Expert 2,750 / Legend 3,000), formats with rules (`types`, `banTypes`, `ban`, `note` = a rule Lee judges), and hand-kept seasons (`blocks: [[start, end, [format keys]]]`, Lee's calendar days; weeks switch at 1 PM PST = 3 PM Honduras, so a switch day offers both weeks). Add each new season here from its pokemongo.com news page, or Lee pastes it in the tool. |
 | `gbl.js` | `GBL`: the Battle League tab. Season page (tiles, SVG rating chart with milestone lines/markers, rank dates, by-format and by-team tables, sets by day, schedule), Roster page (ticked Pokémon for the format's league, by `PvP.ready`, filtered by the format's type rules), log-a-set dialog, "Add a season" paste parser (`parseSchedule`). Records only, no team advice. |
 | `raids.js` | `Raids`: the Solo Raid log. Shared by the PC Raids tab (Solo Dex: one card per boss + Mega/Shadow variant, best clear time; boss page with every attempt; edit dialog with the team of 6 picked from logged Pokémon or typed names, snapshotting each logged one's CP/moves) and the phone page. Raid shape at the top of the file. |
-| `raid.html`, `manifest.json`, `sw.js` | the phone page: quick entry only (boss search + recent bosses, Mega/Shadow raid pills, Win/Loss, time elapsed, boss fast/charged move pills, optional weather, note). After a save it keeps the boss for the next attempt. `sw.js` makes it work offline once served from a web address. |
+| `raid.html`, `manifest.json`, `sw.js` | the phone page: quick entry only (boss search + recent bosses, Mega/Shadow raid pills, Win/Loss, time elapsed, boss fast/charged move pills with type icons, optional weather icons, note). After a save it keeps the boss for the next attempt. `sw.js` makes it work offline once served from a web address. |
 | `sync.js` | `RaidSync`: swaps **raids only** with one secret gist holding `go-tool-raids.json`, found by file name (created if missing). Key = a classic GitHub token with only the `gist` scope, kept in each browser's localStorage. Per-raid merge by `updated`; deletes are tombstones `{id, deleted, updated}` (`Store.allRaids()` keeps them, `Store.raids()` hides them). Syncs on open, after each change, when back online. |
 | `img/gbl/` | Battle League pictures, 96px trimmed WebP. This season's format icons (`great-mega`, `ultra-mega`, `master-mega`, `master`, `mountain`, `fighting`, `jungle`, `love`, `mega-catch`, `gocs`) come from the season's pokemongo.com news page (images on `lh3.googleusercontent.com`, allowed in the cloud environment). League icons (`great`, `ultra`, `little`), `holiday`, rank shields `rank-1..4` (`CombatRank00-03`, number drawn on top in the page) and the `ace`/`veteran`/`expert`/`legend` badges (`special_combat_rank_1-4`) come from PokeMiners `pogo_assets` "Images/Combat". A format names its picture with `icon` in `gbl-data.js`; without one it shows its league's icon. |
 | `moves.js` | **generated** `GOMOVES` (`{n, t, f, pve:[power, energy, ms], pvp:[power, energy, turns]}`) + `GOCPM` (CP multiplier per whole level) + `GOMAX` (Max Attack names: `types` = Max move per fast-move type from `BREAD_MOVE_MAPPING_SETTINGS`; `species` = G-Max move per Gigantamax (`gmax: true`) or signature move (Crowned Zacian/Zamazenta, Eternatus) from `SOURDOUGH_MOVE_MAPPING_SETTINGS`; names built from each `VN_BM_*` move's `vfxName`, multi-word ones spelled out in `MAX_WORDS` in `build_dex.py`) |
@@ -58,7 +58,7 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 - **Several Megas** (2026-11-30): `megas` in dex.js (e.g. `['X','Y']`, `'M'` = plain Mega; only when 2+, from each row's
   `tempEvoOverrides`) gives each Mega its own level: `m.mega = {X: 0..4, Y: 0..4}` (an older single number counts for all
   until next edit). Card: one row of pips per Mega, stacked top-right, led by its letter (Lee's pick). Z Megas (Absol,
-  Lucario, Garchomp) will follow on their own once the game data lists them. Mega icons: `sprites/mega-{dex}-{k}.webp` (form labels).
+  Lucario, Garchomp) will follow on their own once the game data lists them. Mega icons: `sprites/mega-{dex}-{k}.webp` for **every** Mega/Primal since 2026-12-19 (`GOSPRITES_MEGA`; single Megas use their `ms` key, Primals `pm{dex}.fPRIMAL`).
 - Purified Pokémon also get Return, Shadow ones Frustration, in the charged-move pickers (`KIND_MOVES` in pokemon.js).
 - Crowned Zacian/Zamazenta and Eternatus (`maxMoves: true`) call their moves just "Guard" and "Spirit".
 - **Icon-only costumes**: the game data drops old event costumes (Party Hat Blastoise, Sleep Cap Snorlax…) but PokeMiners
@@ -127,7 +127,23 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 - All raids are solo (Lee): no friendship or party fields. Time is **time elapsed** (what the summary screen shows); typed as
   `1:42` or just `142`; stored as seconds.
 - Phone = on-the-spot fields only; the team is filled in later on the PC from a screenshot ("needs team" tags/filter).
-- A Shadow raid can't be a Mega raid. Mega bosses use the base species' movepool.
+- A Shadow raid can't be a Mega raid (picking one turns the other off); 1★, 3★ and Legendary can be Shadow. Mega bosses use the
+  base species' movepool. Shadow raids look different (Lee): the Catalog's dark Shadow aura on the boss, the Shadow icon by its
+  name, a purple-tinted card/row, a purple "Shadow raid" pill.
+- **Tiers** (Lee, 2026-12-19, from Bulbapedia "Raid Battle (GO)"): only One-star (180 s), Three-star (180 s), Mega (300 s),
+  Legendary (300 s). A Mega boss is always (and only) the Mega tier, so the form offers just that pill; non-Mega bosses get 1★/3★/Legendary. Auto-picked: `cls` legendary/mythic/ultra_beast → Legendary; else the tier last used
+  for that boss. Ultra Beasts + Necrozma (dex 793–800, 803–806, `ULTRA` in raids.js) show the Ultra Wormhole instead of the
+  Legendary egg. Pictures go in `img/raids/` (`egg-1`, `egg-3`, `egg-mega`, `egg-legendary`, `ultra-wormhole`, .webp), supplied
+  by Lee (not in PokeMiners' Images), 96px trimmed WebP, listed in `TIER_PICS`.
+- Weather is picked by icon (Lee): `img/weather/{sunny,rainy,partly,cloudy,windy,snow,fog}.webp` from PokeMiners
+  `Images/Weather/weatherIcon_large_*Day.png`.
+- Weather boost (Lee): in attempt lists (not the entry form) a boss move whose type the raid's weather boosts gets a gold
+  outline (`BOOST` in raids.js); the weather icon already shows on the row, so none beside the move (Lee).
+- Adventure effects (Lee): **one at most** (they can't be combined), `effects: [] | ['blade'|'bash'|'dpunch']` = Behemoth Blade, Behemoth Bash,
+  Dynamic Punch+ (Mega raids only; dropped on save otherwise). Picked on banner cards (greyed until picked), shown in lists as tags with the Pokémon's portrait (`EFFECTS` in raids.js).
+  Pictures in `img/effects/`: `{blade,bash,dpunch}.webp` (portraits, 96px) and `{k}-banner.webp` (384×98). Zacian/Zamazenta from
+  PokeMiners `Images/AdventureEffect/`; Mega Mewtwo X portrait and the Dynamic Punch+ banner supplied by Lee.
+- Time bar: share of the tier's time limit used (green < 50%, amber < 80%, red), with "time left" on the form and boss page.
 
 ## Save shape (`data/go-tool.json`)
 `{ version, savedAt, settings: { variants: {normal, shiny, …}, cats: {base, regional, form, costume} }, owned: { <entryId>: { <variant>: 1 | 'na' } }, mons: [ …logged Pokémon, fields documented at the top of pokemon.js ], gbl: { sets: [ …see top of gbl.js ], seasons: [ …pasted seasons, same shape as GBL_DATA.seasons + formats ] }, raids: [ …see top of raids.js ] }`

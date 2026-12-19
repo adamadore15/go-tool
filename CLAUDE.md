@@ -138,7 +138,9 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 - Weather boost (Lee): in attempt lists (not the entry form) a boss move whose type the raid's weather boosts gets a gold
   outline (`BOOST` in raids.js); the weather icon already shows on the row, so none beside the move (Lee).
 - Adventure effects (Lee): optional toggles `effects: ['blade','bash','dpunch']` = Behemoth Blade, Behemoth Bash,
-  Dynamic Punch+ (Mega raids only; dropped on save otherwise). Shown as tags with their type icon (`EFFECTS` in raids.js).
+  Dynamic Punch+ (Mega raids only; dropped on save otherwise). Picked on banner cards (greyed until picked), shown in lists as tags with the Pokémon's portrait (`EFFECTS` in raids.js).
+  Pictures in `img/effects/`: `{blade,bash,dpunch}.webp` (portraits, 96px) and `{k}-banner.webp` (384×98). Zacian/Zamazenta from
+  PokeMiners `Images/AdventureEffect/`; Mega Mewtwo X portrait and the Dynamic Punch+ banner supplied by Lee.
 - Time bar: share of the tier's time limit used (green < 50%, amber < 80%, red), with "time left" on the form and boss page.
 
 ## Save shape (`data/go-tool.json`)

@@ -62,8 +62,11 @@ window.Raids = (function () {
     { k: 'dpunch', n: 'Dynamic Punch+', t: 'Fighting', mega: true },
   ];
   const typeImg = (t, cls) => `<img class="${cls || 'mt-ico'}" src="img/types/${t.toLowerCase()}.webp" alt="${t}">`;
+  // pictures in img/effects/: {k}.webp = the Pokémon's Adventure Effect portrait, {k}-banner.webp = the effect's banner
+  // (Zacian/Zamazenta from PokeMiners Images/AdventureEffect; Mega Mewtwo X and the Dynamic Punch+ banner from Lee)
+  const fxPortrait = (x, cls) => `<img class="fx-por ${cls || ''}" src="img/effects/${x.k}.webp" alt="">`;
   const effectTags = (r) => (r.effects || []).map((k) => EFFECTS.find((x) => x.k === k)).filter(Boolean)
-    .map((x) => `<span class="fx-tag" title="Adventure effect">${typeImg(x.t)}${x.n}</span>`).join('');
+    .map((x) => `<span class="fx-tag" title="Adventure effect: ${x.n}">${fxPortrait(x)}${x.n}</span>`).join('');
   const boosted = (id, w) => !!(w && MOVES[id] && (BOOST[w] || []).includes(MOVES[id].t));
   // the boss's moves in a list; with the raid's weather, a boosted move is marked (Lee: for looking back, not while entering)
   const moveLine = (ids, w) => ids.filter(Boolean).map((id) => boosted(id, w)
@@ -347,7 +350,7 @@ window.Raids = (function () {
         </section>
         <section class="rq-sec">
           <label class="big-label">Adventure effects <span class="hint">(optional)</span></label>
-          <div class="pills">${EFFECTS.filter((x) => !x.mega || r.tier === 'mega').map((x) => `<button type="button" class="pill mv${(r.effects || []).includes(x.k) ? ' on' : ''}" data-effect="${x.k}">${typeImg(x.t)}${x.n}</button>`).join('')}</div>
+          <div class="fx-cards">${EFFECTS.filter((x) => !x.mega || r.tier === 'mega').map((x) => `<button type="button" class="fx-card${(r.effects || []).includes(x.k) ? ' on' : ''}" data-effect="${x.k}" style="background-image:url('img/effects/${x.k}-banner.webp')">${fxPortrait(x, 'big')}<span>${x.n}</span></button>`).join('')}</div>
         </section>
         ${opts.team ? `<section class="rq-sec">
           <label class="big-label">Your team <span class="hint">(type to search your logged Pokémon, or any Pokémon)</span></label>

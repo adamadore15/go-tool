@@ -480,3 +480,13 @@ body.phone { font-size: 16px; }
   border-radius: 99px; padding: 1px 8px 1px 3px; margin-right: 6px; white-space: nowrap; vertical-align: middle; }
 .fx-tag .mt-ico { width: 14px; height: 14px; margin: 0; }
 .a-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+/* adventure effects: banner cards to pick, portrait tags in lists */
+.fx-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.fx-card { position: relative; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 6px 12px 6px 6px; cursor: pointer;
+  font: inherit; font-weight: 700; font-size: 16px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); text-align: left;
+  border: 2px solid var(--line); border-radius: 12px; background-size: cover; background-position: center; overflow: hidden;
+  filter: grayscale(.85); opacity: .7; }
+.fx-card.on { filter: none; opacity: 1; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.fx-por { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; background: #dfe9ef; flex: none; }
+.fx-por.big { width: 48px; height: 48px; border: 2px solid #fff; }
+.fx-tag .fx-por { margin: 0; }

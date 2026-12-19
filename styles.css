@@ -470,3 +470,7 @@ body.phone { font-size: 16px; }
 .tier-ico { width: 24px; height: 24px; }
 .pills.weather { display: grid; grid-template-columns: repeat(7, minmax(0, 52px)); gap: 6px; }
 .pills.weather .w-pill { padding: 4px 0; display: grid; place-items: center; }
+.mt-ico { width: 20px; height: 20px; object-fit: contain; vertical-align: middle; margin-right: 5px; flex: none; }
+.pill.mv { display: inline-flex; align-items: center; }
+.mv-name { white-space: nowrap; margin-right: 8px; }
+.mv-name .mt-ico { width: 16px; height: 16px; margin-right: 3px; }

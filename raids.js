@@ -49,6 +49,9 @@ window.Raids = (function () {
   }
   const img = (src, cls, alt) => src ? `<img class="${cls}" src="${src}" alt="${esc(alt || '')}" loading="lazy">` : `<span class="${cls} none">?</span>`;
   const moveName = (id) => (MOVES[id] && MOVES[id].n) || String(id || '').replace(/_FAST$/, '').toLowerCase().replace(/(^|_)(\w)/g, (_, a, b) => (a ? ' ' : '') + b.toUpperCase());
+  // a move's type icon (img/types/, the same ones the Catalog uses), shown before its name
+  const moveType = (id) => { const t = MOVES[id] && MOVES[id].t; return t ? `<img class="mt-ico" src="img/types/${t.toLowerCase()}.webp" alt="${esc(t)}" title="${esc(t)}">` : ''; };
+  const moveLine = (ids) => ids.filter(Boolean).map((id) => `<span class="mv-name">${moveType(id)}${esc(moveName(id))}</span>`).join(' ');
   const megaKeys = (e) => (e && e.ms ? (e.megas && e.megas.length > 1 ? e.megas : Object.keys(e.ms).slice(0, 1)) : []);
   const megaLabel = (e, k) => (e.primal ? 'Primal' : k === 'M' ? 'Mega' : 'Mega ' + k);
   const entryName = (e) => e.name + (e.form ? ` (${e.form})` : '');
@@ -292,7 +295,7 @@ window.Raids = (function () {
         ${rec.length ? `<div class="hint">Recent bosses</div><div class="boss-chips">${rec.map((x) => `<button type="button" class="boss-chip" data-again="${esc(bossKey(x))}">${img(icon(BYID[x.boss], x.mega), 'ico sm', '')}<span>${esc(bossName(x))}</span></button>`).join('')}</div>` : ''}`;
     }
     function movePills(list, sel, attr) {
-      return list.map((id) => `<button type="button" class="pill mv${sel === id ? ' on' : ''}" data-${attr}="${esc(id)}">${esc(moveName(id))}${MOVES[id] ? ` <small>${esc(MOVES[id].t)}</small>` : ''}</button>`).join('');
+      return list.map((id) => `<button type="button" class="pill mv${sel === id ? ' on' : ''}" data-${attr}="${esc(id)}">${moveType(id)}${esc(moveName(id))}</button>`).join('');
     }
     function draw() {
       const e = BYID[r.boss];
@@ -509,7 +512,7 @@ window.Raids = (function () {
       <span class="a-date">${dayLabel(r.date)}</span>
       <span class="a-res ${r.win ? 'win' : 'loss'}">${r.win ? 'Win' : 'Loss'}</span>
       <span class="a-time">${fmtTime(r.time) || '—'}${r === best ? ' 🏆' : ''}${timeBar(r)}</span>
-      <span class="a-moves">${[r.fast, r.charged].filter(Boolean).map(moveName).join(' / ') || '<span class="hint">moves not noted</span>'}</span>
+      <span class="a-moves">${moveLine([r.fast, r.charged]) || '<span class="hint">moves not noted</span>'}</span>
       <span class="a-team">${teamHTML(r.team, true)}</span>
       <span class="a-note hint">${weatherIcon(r.weather, 'sm')}${esc(r.note || '')}</span>
     </button>`;
@@ -590,7 +593,7 @@ window.Raids = (function () {
     function recent() {
       const list = newest().slice(0, 20);
       $('recent').innerHTML = list.length ? `<h3>Recent attempts</h3>${list.map((r) => { const e = BYID[r.boss]; return `<button type="button" class="recent-row" data-raid="${esc(r.id)}">
-        ${img(e ? icon(e, r.mega) : null, 'ico sm', '')}<span class="r-name">${esc(bossName(r))} ${tierBadge(r)}${weatherIcon(r.weather, 'sm')}<br><span class="hint">${dayLabel(r.date)}${r.fast || r.charged ? ' · ' + [r.fast, r.charged].filter(Boolean).map(moveName).join(' / ') : ''}</span></span>
+        ${img(e ? icon(e, r.mega) : null, 'ico sm', '')}<span class="r-name">${esc(bossName(r))} ${tierBadge(r)}${weatherIcon(r.weather, 'sm')}<br><span class="hint">${dayLabel(r.date)}${r.fast || r.charged ? ' · ' + moveLine([r.fast, r.charged]) : ''}</span></span>
         <span class="a-res ${r.win ? 'win' : 'loss'}">${r.win ? 'Win' : 'Loss'}</span><span class="a-time">${fmtTime(r.time)}${timeBar(r)}</span></button>`; }).join('')}` : '';
     }
     $('recent').addEventListener('click', (ev) => {

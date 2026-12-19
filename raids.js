@@ -763,6 +763,41 @@ window.Raids = (function () {
     Store.on((ev) => { if (ev === 'raids' || ev === 'loaded') renderPC(); });
   }
 
+  // ---- "Raiding now" (phone home): bosses in rotation now and raid events coming up (Lee, 2026-12-19) ----
+  // bosses.js (window.GOBOSSES) is our own copy of LeekDuck's list, refreshed every few hours by a GitHub Action
+  // (tools/fetch_bosses.py). Lee's own edits (Store.bossEdits: add / hide) count until the list next changes
+  // (GOBOSSES.changed), so a stalled source can be patched by hand and a fresh list starts clean again.
+  const TIER_ORDER = ['mega', 'legendary', '3', '1'];
+  const STALE_DAYS = 2;
+  function bossList() {
+    const B = window.GOBOSSES || { now: [], next: [] };
+    const ed = Store.bossEdits ? Store.bossEdits() : { add: [], hide: [] };
+    const on = ed.updated && (!B.changed || ed.updated.slice(0, 16) > B.changed);
+    const hide = new Set(on ? ed.hide || [] : []);
+    const seen = new Set(), out = [];
+    for (const b of [...(B.now || []), ...(on ? ed.add || [] : [])]) {
+      const k = bossKey(b);
+      if (hide.has(k) || seen.has(k) || !BYID[b.boss]) continue;
+      seen.add(k); out.push(b);
+    }
+    return { list: out, B, ed: on ? ed : { add: [], hide: [] } };
+  }
+  function localWhen(s) {   // LeekDuck's times are local ("2026-12-23T18:00")
+    const [d, t] = s.split('T');
+    const [y, m, dd] = d.split('-').map(Number);
+    const h = Number((t || '0').split(':')[0]);
+    return { day: `${MONTHS[m - 1]} ${dd}`, date: new Date(y, m - 1, dd), hour: h % 12 === 0 ? 12 : h % 12, ampm: h < 12 ? 'AM' : 'PM' };
+  }
+  function nextCard(ev) {
+    const a = localWhen(ev.start), b = ev.end ? localWhen(ev.end) : null;
+    const when = ev.kind === 'raid-battles' ? (b && b.day !== a.day ? `${a.day} – ${b.day.split(' ')[0] === a.day.split(' ')[0] ? b.day.split(' ')[1] : b.day}` : a.day)
+      : `${a.day}, ${a.hour}${b && b.ampm === a.ampm ? '' : ' ' + a.ampm}${b ? `–${b.hour} ${b.ampm}` : ''}`;
+    const label = { 'raid-hour': 'Raid Hour', 'raid-day': 'Raid Day', 'raid-weekend': 'Raid Weekend' }[ev.kind] || '';
+    const pics = ev.bosses.map((x) => bossImg(x, 'ico sm')).join('');
+    return `<div class="next-card${ev.bosses.some((x) => x.shadow) ? ' shadow' : ''}"><div class="next-when">${esc(when)}${label ? ` <span class="tag">${label}</span>` : ''}</div>
+      <div class="next-pics">${pics || '<span class="hint">?</span>'}</div><div class="next-title hint">${esc(ev.title)}</div></div>`;
+  }
+
   // ---- phone: raid.html ----
   // Three screens (Lee, 2026-12-19): home (log a raid, another attempt, recent attempts), the entry form (with a way
   // back), and a read-only view of a saved raid with an Edit button, so a saved one isn't changed by accident.
@@ -776,6 +811,70 @@ window.Raids = (function () {
       win: null, time: '', fast: '', charged: '', weather: prev ? prev.weather || '' : '', note: '', team: [] });
     const top = () => window.scrollTo({ top: 0 });
     let screen = 'home';
+    let bzEdit = false, bzQ = '', bzPick = null;   // editing the "Raiding now" list; the boss being added
+    function panel() {
+      const el = $('nowPanel');
+      const hadQ = document.activeElement && document.activeElement.id === 'bzQ';
+      el.hidden = screen !== 'home';
+      if (el.hidden) return;
+      const { list, B } = bossList();
+      const best = Object.fromEntries(groups().map((g) => [g.key, g]));
+      const old = B.fetched && (Date.now() - Date.parse(B.fetched + 'Z')) / 864e5 > STALE_DAYS;
+      const tierName = (k) => (k === 'legendary' ? 'Legendary' : TIER[k] ? TIER[k].name : 'Other');
+      const byTier = TIER_ORDER.map((k) => [k, list.filter((b) => b.tier === k)]).concat([['', list.filter((b) => !TIER_ORDER.includes(b.tier))]]).filter(([, l]) => l.length);
+      const upcoming = (B.next || []).filter((ev) => !ev.end || localWhen(ev.end).date >= new Date(new Date().toDateString()));
+      el.innerHTML = `<div class="now-head"><h3>Raiding now</h3><button type="button" class="btn ghost small" id="bzEdit">${bzEdit ? 'Done' : 'Edit'}</button></div>
+        ${old ? `<p class="hint stale">This list is from ${dayLabel(B.fetched.slice(0, 10))} and may be out of date. Tap Edit to fix it by hand.</p>` : ''}
+        ${!list.length ? '<p class="hint">No bosses listed. Tap Edit to add the ones you see in game.</p>' : ''}
+        ${byTier.map(([k, l]) => `<div class="now-tier">${k ? tierBadge({ tier: k, boss: l[0].boss }) : ''}<span>${tierName(k)}</span></div>
+          <div class="now-grid">${l.map((b) => { const g = best[bossKey(b)];
+            return `<div class="now-cell"><button type="button" class="now-card${b.shadow ? ' shadow' : ''}" data-now="${esc(bossKey(b))}|${esc(b.tier || '')}">${bossImg(b, 'ico')}
+              <span class="now-name">${esc(bossName(b))}</span>
+              <span class="now-best">${g && g.best ? `🏆 ${fmtTime(g.best.time)}` : g ? `${g.list.length} tr${g.list.length === 1 ? 'y' : 'ies'}` : 'new'}</span></button>
+              ${bzEdit ? `<button type="button" class="now-x" data-nowhide="${esc(bossKey(b))}" title="Remove from the list">✕</button>` : ''}</div>`; }).join('')}</div>`).join('')}
+        ${bzEdit ? addHTML() : ''}
+        ${upcoming.length ? `<h3 class="next-head">Up next</h3><div class="next-strip">${upcoming.map(nextCard).join('')}</div>` : ''}
+        ${B.source ? `<p class="hint src">List from ${esc(B.source)}${B.fetched ? `, checked ${dayLabel(B.fetched.slice(0, 10))}` : ''}.${bzEdit ? ' Your changes last until the list next changes.' : ''}</p>` : ''}`;
+      const q = $('bzQ'); if (q && hadQ) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+    }
+    function addHTML() {
+      if (bzPick) {
+        const e = BYID[bzPick.boss];
+        const tiers = TIERS.filter((t) => (t.k === 'mega') === !!bzPick.mega);
+        return `<div class="bz-add"><div class="boss-pick">${bossImg(bzPick, 'ico sm')}<b>${esc(bossName(bzPick))}</b></div>
+          <div class="seg-row">${megaKeys(e).length ? `<button type="button" class="pill${!bzPick.mega ? ' on' : ''}" data-bzmega="">Normal</button>${megaKeys(e).map((k) => `<button type="button" class="pill${bzPick.mega === k ? ' on' : ''}" data-bzmega="${k}">${megaLabel(e, k)}</button>`).join('')}` : ''}
+            ${e.shadow ? `<button type="button" class="pill shadow-pill${bzPick.shadow ? ' on' : ''}" data-bzshadow="1">Shadow raid</button>` : ''}</div>
+          <div class="seg-row tiers">${tiers.map((t) => `<button type="button" class="pill tier${bzPick.tier === t.k ? ' on' : ''}" data-bztier="${t.k}">${tierBadge({ tier: t.k, boss: bzPick.boss })}<span>${t.name}</span></button>`).join('')}</div>
+          <div class="row"><button type="button" class="btn" id="bzAddGo"${bzPick.tier ? '' : ' disabled'}>Add to the list</button><button type="button" class="btn ghost" id="bzAddCancel">Cancel</button></div></div>`;
+      }
+      return `<div class="bz-add"><input id="bzQ" class="big-input" type="search" placeholder="+ Add a boss: type its name" value="${esc(bzQ)}" autocomplete="off">
+        <div id="bzRes" class="boss-results">${bzResults()}</div></div>`;
+    }
+    const bzResults = () => (bzQ ? searchBoss(bzQ).slice(0, 8).map((x) => `<button type="button" class="boss-hit" data-bzpick="${esc(x.id)}">${img(icon(x), 'ico sm', '')}<span>${esc(entryName(x))}</span><span class="num">#${x.num}</span></button>`).join('') : '');
+    $('nowPanel').addEventListener('input', (ev) => { if (ev.target.id === 'bzQ') { bzQ = ev.target.value; $('bzRes').innerHTML = bzResults(); } });
+    $('nowPanel').addEventListener('click', (ev) => {
+      const b = ev.target.closest('button'); if (!b) return;
+      const d = b.dataset, ed = bossList().ed;
+      const save = (x) => Store.putBossEdits({ add: x.add || [], hide: x.hide || [] });
+      if (b.id === 'bzEdit') { bzEdit = !bzEdit; bzPick = null; bzQ = ''; return panel(); }
+      if (d.now) { const [boss, mega, sh, tier] = d.now.split('|'); return edit(fresh({ boss, mega, shadow: sh === '1', tier })); }
+      if (d.nowhide) {
+        const add = (ed.add || []).filter((x) => bossKey(x) !== d.nowhide);
+        const hide = add.length < (ed.add || []).length ? ed.hide || [] : [...new Set([...(ed.hide || []), d.nowhide])];
+        return save({ add, hide });
+      }
+      if (d.bzpick) { const e = BYID[d.bzpick]; bzPick = { boss: e.id, mega: '', shadow: false, tier: '' }; bzPick.tier = autoTier(bzPick) === 'legendary' ? 'legendary' : ''; return panel(); }
+      if ('bzmega' in d) { bzPick.mega = d.bzmega; if (bzPick.mega) { bzPick.shadow = false; bzPick.tier = 'mega'; } else if (bzPick.tier === 'mega') bzPick.tier = ''; return panel(); }
+      if (d.bzshadow) { bzPick.shadow = !bzPick.shadow; if (bzPick.shadow && bzPick.mega) { bzPick.mega = ''; bzPick.tier = ''; } return panel(); }
+      if (d.bztier) { bzPick.tier = d.bztier; return panel(); }
+      if (b.id === 'bzAddCancel') { bzPick = null; return panel(); }
+      if (b.id === 'bzAddGo') {
+        const x = { boss: bzPick.boss, tier: bzPick.tier }; if (bzPick.mega) x.mega = bzPick.mega; if (bzPick.shadow) x.shadow = true;
+        const k = bossKey(x);
+        bzPick = null; bzQ = '';
+        return save({ add: [...(ed.add || []).filter((y) => bossKey(y) !== k), x], hide: (ed.hide || []).filter((h) => h !== k) });
+      }
+    });
     function home(stay) {
       screen = 'home';
       const last = newest()[0];
@@ -785,12 +884,13 @@ window.Raids = (function () {
         </div>`;
       $('recent').hidden = false;
       recent();
+      panel();
       if (!stay) top();
     }
     function edit(raid) {
       screen = 'form';
       const editing = !!raid.id;
-      $('recent').hidden = true;
+      $('recent').hidden = true; panel();
       form($('quick'), raid, { back: true, cancel: false, focus: !raid.boss, onDone: (saved, how) => {
         if (saved) toast(editing ? 'Changes saved ✓' : `Saved ✓ ${saved.win ? 'Win' : 'Loss'}${saved.time !== '' ? ' in ' + fmtTime(saved.time) : ''}`);
         if (how === 'deleted') toast('Deleted');
@@ -801,7 +901,7 @@ window.Raids = (function () {
     function view(r) {
       if (!r) return home();
       screen = 'view';
-      $('recent').hidden = true;
+      $('recent').hidden = true; panel();
       const fx = effectTags(r);
       $('quick').innerHTML = `<button type="button" class="btn ghost back" id="phBack">← Back</button>
         <div class="raid-view${r.shadow ? ' shadow' : ''}">

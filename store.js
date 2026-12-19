@@ -23,6 +23,8 @@ window.Store = (function () {
     // Solo Raid log (see raids.js). Deleted raids stay as { id, deleted: true, updated } so the phone/PC sync
     // knows they were deleted rather than never seen.
     raids: [],
+    // Lee's own changes to the "Raiding now" list on the phone (see raids.js): { updated, add: [boss], hide: [key] }
+    bossEdits: { updated: '', add: [], hide: [] },
   });
 
   let save = DEFAULT();
@@ -47,6 +49,7 @@ window.Store = (function () {
     out.mons = s.mons || [];
     out.gbl = Object.assign({ sets: [], seasons: [] }, s.gbl || {});
     out.raids = s.raids || [];
+    out.bossEdits = Object.assign({ updated: '', add: [], hide: [] }, s.bossEdits || {});
     return out;
   }
 
@@ -184,6 +187,14 @@ window.Store = (function () {
     return n;
   }
 
+  // the "Raiding now" edits travel with the raids; the newer set of edits wins as a whole
+  function putBossEdits(x) { save.bossEdits = Object.assign({}, x, { updated: new Date().toISOString() }); changed(); emit('raids'); }
+  function mergeBossEdits(x) {
+    if (!x || (x.updated || '') <= (save.bossEdits.updated || '')) return false;
+    save.bossEdits = Object.assign({ updated: '', add: [], hide: [] }, x); changed(); emit('raids');
+    return true;
+  }
+
   function exportJSON() { return JSON.stringify(save, null, 1); }
   function importJSON(text) { save = merge(null, JSON.parse(text)); changed(); emit('loaded', 'import'); }
 
@@ -194,6 +205,7 @@ window.Store = (function () {
     gbl: () => save.gbl,
     gblChanged: changed,
     raids, putRaid, deleteRaid, mergeRaids, allRaids: () => save.raids,
+    bossEdits: () => save.bossEdits, putBossEdits, mergeBossEdits,
     uid,
     settingsChanged: changed,
     isLive: () => live,

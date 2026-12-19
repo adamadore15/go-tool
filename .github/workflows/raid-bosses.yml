@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  pages: write
 
 concurrency:
   group: raid-bosses
@@ -25,6 +26,7 @@ jobs:
         run: python3 tools/fetch_bosses.py
 
       - name: Commit if it changed
+        id: commit
         run: |
           if git diff --quiet -- bosses.js; then echo "No change."; exit 0; fi
           git config user.name "github-actions[bot]"
@@ -33,3 +35,11 @@ jobs:
           git commit -m "Raid bosses: refresh from LeekDuck"
           git pull --rebase origin main
           git push origin HEAD:main
+          echo "pushed=1" >> "$GITHUB_OUTPUT"
+
+      # a push made by this workflow may not start the GitHub Pages rebuild by itself, so ask for one
+      - name: Rebuild the phone page site
+        if: steps.commit.outputs.pushed == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages will rebuild on its own."

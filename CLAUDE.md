@@ -151,7 +151,8 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
   gist** and `shot` becomes that gist id. The PC downloads it once (cached by gist id). Saving a team on the PC offers
   "Remove the screenshot" (ticked when the team has anyone); removed screenshots' gists are deleted on the next sync (`cfg.trash`).
 - **Team picker** (PC): six slot cards; "+ Pokémon N" opens a search over logged Pokémon (CP order, with moves), then any
-  species. Logged picks snapshot CP/moves; any-species picks get CP and fast + 2 charged dropdowns and a Shadow toggle.
+  species. Logged picks snapshot species, kind, CP and moves (the phone has no logged Pokémon, so it shows the team from the
+  snapshot; older teams get the species added when the PC opens); any-species picks get CP and fast + 2 charged dropdowns and a Shadow toggle.
   Mega pills show for Mega-capable slots (logged: Mega level unlocked; never Shadow); **one Mega per team**, turning one on turns
   the others off (Lee).
 - Time bar: share of the tier's time limit used (green < 50%, amber < 80%, red), with "time left" on the form and boss page.

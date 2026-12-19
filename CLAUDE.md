@@ -8,7 +8,8 @@ A **personal Pokémon GO companion** for one user (Lee). It tracks what the GO a
    second move, Mega level Base/High/Max/Super Max, Max move levels). Shiny/Lucky boxes are optional extras in
    Settings. Logging is done **on the PC** (no phone sync needed).
 2. **GO Battle League log** — per-season sets, rank, rating chart with milestones, teams, roster (built 2026-11-28).
-3. **Raid Challenge log** — a "solo Dex" of raid bosses with clear times, revisited to beat them (later).
+3. **Solo Raid log** — a "Solo Dex" of raid bosses with clear times, revisited to beat them (built 2026-12-19), with a
+   phone page (`raid.html`) for logging on the spot and phone↔PC sync through a secret GitHub Gist.
 
 Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG). GO Tool copies its setup on purpose.
 
@@ -31,6 +32,9 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 | `pvp.js` | `PvP`: league caps (`LEAGUES`: Great 1,500 / Ultra 2,500 / Little 500), `maxCP(e)` (15/15/15 at level 50), `rank(e, iv, cap)` = IV rank by stat product at the highest level ≤50 under the cap, of 4,096 spreads (cached per species+cap) |
 | `gbl-data.js` | `GBL_DATA`: rating milestones (Ace 2,000 / Veteran 2,500 / Expert 2,750 / Legend 3,000), formats with rules (`types`, `banTypes`, `ban`, `note` = a rule Lee judges), and hand-kept seasons (`blocks: [[start, end, [format keys]]]`, Lee's calendar days; weeks switch at 1 PM PST = 3 PM Honduras, so a switch day offers both weeks). Add each new season here from its pokemongo.com news page, or Lee pastes it in the tool. |
 | `gbl.js` | `GBL`: the Battle League tab. Season page (tiles, SVG rating chart with milestone lines/markers, rank dates, by-format and by-team tables, sets by day, schedule), Roster page (ticked Pokémon for the format's league, by `PvP.ready`, filtered by the format's type rules), log-a-set dialog, "Add a season" paste parser (`parseSchedule`). Records only, no team advice. |
+| `raids.js` | `Raids`: the Solo Raid log. Shared by the PC Raids tab (Solo Dex: one card per boss + Mega/Shadow variant, best clear time; boss page with every attempt; edit dialog with the team of 6 picked from logged Pokémon or typed names, snapshotting each logged one's CP/moves) and the phone page. Raid shape at the top of the file. |
+| `raid.html`, `manifest.json`, `sw.js` | the phone page: quick entry only (boss search + recent bosses, Mega/Shadow raid pills, Win/Loss, time elapsed, boss fast/charged move pills, optional weather, note). After a save it keeps the boss for the next attempt. `sw.js` makes it work offline once served from a web address. |
+| `sync.js` | `RaidSync`: swaps **raids only** with one secret gist holding `go-tool-raids.json`, found by file name (created if missing). Key = a classic GitHub token with only the `gist` scope, kept in each browser's localStorage. Per-raid merge by `updated`; deletes are tombstones `{id, deleted, updated}` (`Store.allRaids()` keeps them, `Store.raids()` hides them). Syncs on open, after each change, when back online. |
 | `img/gbl/` | Battle League pictures, 96px trimmed WebP. This season's format icons (`great-mega`, `ultra-mega`, `master-mega`, `master`, `mountain`, `fighting`, `jungle`, `love`, `mega-catch`, `gocs`) come from the season's pokemongo.com news page (images on `lh3.googleusercontent.com`, allowed in the cloud environment). League icons (`great`, `ultra`, `little`), `holiday`, rank shields `rank-1..4` (`CombatRank00-03`, number drawn on top in the page) and the `ace`/`veteran`/`expert`/`legend` badges (`special_combat_rank_1-4`) come from PokeMiners `pogo_assets` "Images/Combat". A format names its picture with `icon` in `gbl-data.js`; without one it shows its league's icon. |
 | `moves.js` | **generated** `GOMOVES` (`{n, t, f, pve:[power, energy, ms], pvp:[power, energy, turns]}`) + `GOCPM` (CP multiplier per whole level) + `GOMAX` (Max Attack names: `types` = Max move per fast-move type from `BREAD_MOVE_MAPPING_SETTINGS`; `species` = G-Max move per Gigantamax (`gmax: true`) or signature move (Crowned Zacian/Zamazenta, Eternatus) from `SOURDOUGH_MOVE_MAPPING_SETTINGS`; names built from each `VN_BM_*` move's `vfxName`, multi-word ones spelled out in `MAX_WORDS` in `build_dex.py`) |
 | `img/kinds/`, `img/types/` | Catalog box icons per kind (Poké Ball, Shadow, Purified, Shiny, Lucky from PokeMiners; Dynamax, G-Max and the Best Buddy ribbon supplied by Lee) and the 18 type icons (PokeMiners `Images/Types/POKEMON_TYPE_*`). Lee prefers to find a missing asset themselves rather than get a drawn stand-in, so ask first. |
@@ -119,8 +123,14 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 - Stats: battles, win rate, 5–0 sets and best run of them in a row, best day, peak/current rating, first date per rank
   and milestone (rank or rating, whichever comes first).
 
+## Solo Raid log (2026-12-19)
+- All raids are solo (Lee): no friendship or party fields. Time is **time elapsed** (what the summary screen shows); typed as
+  `1:42` or just `142`; stored as seconds.
+- Phone = on-the-spot fields only; the team is filled in later on the PC from a screenshot ("needs team" tags/filter).
+- A Shadow raid can't be a Mega raid. Mega bosses use the base species' movepool.
+
 ## Save shape (`data/go-tool.json`)
-`{ version, savedAt, settings: { variants: {normal, shiny, …}, cats: {base, regional, form, costume} }, owned: { <entryId>: { <variant>: 1 | 'na' } }, mons: [ …logged Pokémon, fields documented at the top of pokemon.js ], gbl: { sets: [ …see top of gbl.js ], seasons: [ …pasted seasons, same shape as GBL_DATA.seasons + formats ] } }`
+`{ version, savedAt, settings: { variants: {normal, shiny, …}, cats: {base, regional, form, costume} }, owned: { <entryId>: { <variant>: 1 | 'na' } }, mons: [ …logged Pokémon, fields documented at the top of pokemon.js ], gbl: { sets: [ …see top of gbl.js ], seasons: [ …pasted seasons, same shape as GBL_DATA.seasons + formats ] }, raids: [ …see top of raids.js ] }`
 Save `version: 2` reset the box choices to the functional kinds; older ticks in `owned` are kept.
 Which boxes count (`catalog.js applies`): the kind must exist for the Pokémon → per-species choice
 (`settings.species[dex][kind] = 'on'|'off'`, set on the species page) → Settings (`variants[kind]` on, and if

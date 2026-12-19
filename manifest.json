@@ -1,0 +1,9 @@
+{
+  "name": "GO Tool · Raid log",
+  "short_name": "Raid log",
+  "start_url": "raid.html",
+  "display": "standalone",
+  "background_color": "#f5f6fa",
+  "theme_color": "#2f6fdf",
+  "icons": [{ "src": "img/kinds/regular.webp", "sizes": "96x96", "type": "image/webp" }]
+}

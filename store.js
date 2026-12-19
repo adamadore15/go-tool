@@ -20,6 +20,9 @@ window.Store = (function () {
     mons: [],
     // GO Battle League log (see gbl.js): sets played, and seasons added by pasting a schedule
     gbl: { sets: [], seasons: [] },
+    // Solo Raid log (see raids.js). Deleted raids stay as { id, deleted: true, updated } so the phone/PC sync
+    // knows they were deleted rather than never seen.
+    raids: [],
   });
 
   let save = DEFAULT();
@@ -43,6 +46,7 @@ window.Store = (function () {
     out.owned = s.owned || {};
     out.mons = s.mons || [];
     out.gbl = Object.assign({ sets: [], seasons: [] }, s.gbl || {});
+    out.raids = s.raids || [];
     return out;
   }
 
@@ -154,6 +158,32 @@ window.Store = (function () {
   }
   function deleteMon(id) { save.mons = save.mons.filter((x) => x.uid !== id); changed(); }
 
+  // ---- Solo Raid log ----
+  function raids() { return save.raids.filter((r) => !r.deleted); }
+  function putRaid(r) {
+    r.updated = new Date().toISOString();
+    if (!r.id) { r.id = uid(); r.added = r.updated; save.raids.push(r); }
+    else { const i = save.raids.findIndex((x) => x.id === r.id); if (i >= 0) save.raids[i] = r; else save.raids.push(r); }
+    changed(); emit('raids');
+    return r;
+  }
+  function deleteRaid(id) {
+    const i = save.raids.findIndex((x) => x.id === id);
+    if (i >= 0) save.raids[i] = { id, deleted: true, updated: new Date().toISOString() };
+    changed(); emit('raids');
+  }
+  // the sync brings in raids from the other device: newest 'updated' wins for each id
+  function mergeRaids(list) {
+    const byId = new Map(save.raids.map((r) => [r.id, r]));
+    let n = 0;
+    for (const r of list || []) {
+      const mine = byId.get(r.id);
+      if (!mine || (r.updated || '') > (mine.updated || '')) { byId.set(r.id, r); n++; }
+    }
+    if (n) { save.raids = [...byId.values()]; changed(); emit('raids'); }
+    return n;
+  }
+
   function exportJSON() { return JSON.stringify(save, null, 1); }
   function importJSON(text) { save = merge(null, JSON.parse(text)); changed(); emit('loaded', 'import'); }
 
@@ -163,6 +193,7 @@ window.Store = (function () {
     settings: () => save.settings,
     gbl: () => save.gbl,
     gblChanged: changed,
+    raids, putRaid, deleteRaid, mergeRaids, allRaids: () => save.raids,
     uid,
     settingsChanged: changed,
     isLive: () => live,

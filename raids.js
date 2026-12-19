@@ -26,6 +26,8 @@ window.Raids = (function () {
     ['windy', 'Windy'], ['snow', 'Snow'], ['fog', 'Fog'],
   ];
   const WNAME = Object.fromEntries(WEATHER);
+  // the game's weather icons (PokeMiners Images/Weather, day versions), in img/weather/
+  const weatherIcon = (k, cls) => (k ? `<img class="w-ico ${cls || ''}" src="img/weather/${k}.webp" alt="${WNAME[k]}" title="${WNAME[k]}">` : '');
   const PHONE = !!document.body.dataset.phone;
 
   // ---- the Pokémon list: the Catalog's when it's on the page (PC), else built the same way (phone) ----
@@ -69,7 +71,7 @@ window.Raids = (function () {
   // Ultra Beasts (and Necrozma) show the Ultra Wormhole instead of the Legendary egg (Lee's list)
   const ULTRA = new Set([793, 794, 795, 796, 797, 798, 799, 800, 803, 804, 805, 806]);
   // pictures in img/raids/ (Lee supplies them); a tier without one shows its name
-  const TIER_PICS = new Set([]);
+  const TIER_PICS = new Set(['egg-1', 'egg-3', 'egg-mega', 'egg-legendary', 'ultra-wormhole']);
   function tierPic(k, e) { return k === 'legendary' && e && ULTRA.has(e.num) ? 'ultra-wormhole' : k ? 'egg-' + k : null; }
   function tierBadge(r, cls) {
     const t = TIER[r.tier];
@@ -321,7 +323,7 @@ window.Raids = (function () {
         </section>
         <section class="rq-sec">
           <label class="big-label">Weather <span class="hint">(optional)</span></label>
-          <div class="pills">${WEATHER.map(([k, n]) => `<button type="button" class="pill${r.weather === k ? ' on' : ''}" data-weather="${k}">${n}</button>`).join('')}</div>
+          <div class="pills weather">${WEATHER.map(([k, n]) => `<button type="button" class="pill w-pill${r.weather === k ? ' on' : ''}" data-weather="${k}" title="${n}" aria-label="${n}">${weatherIcon(k)}</button>`).join('')}</div>
         </section>
         ${opts.team ? `<section class="rq-sec">
           <label class="big-label">Your team <span class="hint">(type to search your logged Pokémon, or any Pokémon)</span></label>
@@ -509,7 +511,7 @@ window.Raids = (function () {
       <span class="a-time">${fmtTime(r.time) || '—'}${r === best ? ' 🏆' : ''}${timeBar(r)}</span>
       <span class="a-moves">${[r.fast, r.charged].filter(Boolean).map(moveName).join(' / ') || '<span class="hint">moves not noted</span>'}</span>
       <span class="a-team">${teamHTML(r.team, true)}</span>
-      <span class="a-note hint">${[r.weather ? WNAME[r.weather] : '', r.note].filter(Boolean).map(esc).join(' · ')}</span>
+      <span class="a-note hint">${weatherIcon(r.weather, 'sm')}${esc(r.note || '')}</span>
     </button>`;
   }
   function bossPage(g) {
@@ -588,7 +590,7 @@ window.Raids = (function () {
     function recent() {
       const list = newest().slice(0, 20);
       $('recent').innerHTML = list.length ? `<h3>Recent attempts</h3>${list.map((r) => { const e = BYID[r.boss]; return `<button type="button" class="recent-row" data-raid="${esc(r.id)}">
-        ${img(e ? icon(e, r.mega) : null, 'ico sm', '')}<span class="r-name">${esc(bossName(r))} ${tierBadge(r)}<br><span class="hint">${dayLabel(r.date)}${r.fast || r.charged ? ' · ' + [r.fast, r.charged].filter(Boolean).map(moveName).join(' / ') : ''}</span></span>
+        ${img(e ? icon(e, r.mega) : null, 'ico sm', '')}<span class="r-name">${esc(bossName(r))} ${tierBadge(r)}${weatherIcon(r.weather, 'sm')}<br><span class="hint">${dayLabel(r.date)}${r.fast || r.charged ? ' · ' + [r.fast, r.charged].filter(Boolean).map(moveName).join(' / ') : ''}</span></span>
         <span class="a-res ${r.win ? 'win' : 'loss'}">${r.win ? 'Win' : 'Loss'}</span><span class="a-time">${fmtTime(r.time)}${timeBar(r)}</span></button>`; }).join('')}` : '';
     }
     $('recent').addEventListener('click', (ev) => {

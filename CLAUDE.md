@@ -132,7 +132,9 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
   Legendary (300 s). Auto-picked: Mega raid → Mega; `cls` legendary/mythic/ultra_beast → Legendary; else the tier last used
   for that boss. Ultra Beasts + Necrozma (dex 793–800, 803–806, `ULTRA` in raids.js) show the Ultra Wormhole instead of the
   Legendary egg. Pictures go in `img/raids/` (`egg-1`, `egg-3`, `egg-mega`, `egg-legendary`, `ultra-wormhole`, .webp), supplied
-  by Lee (not in PokeMiners' Images); list each one in `TIER_PICS`, until then a coloured text tag shows.
+  by Lee (not in PokeMiners' Images), 96px trimmed WebP, listed in `TIER_PICS`.
+- Weather is picked by icon (Lee): `img/weather/{sunny,rainy,partly,cloudy,windy,snow,fog}.webp` from PokeMiners
+  `Images/Weather/weatherIcon_large_*Day.png`.
 - Time bar: share of the tier's time limit used (green < 50%, amber < 80%, red), with "time left" on the form and boss page.
 
 ## Save shape (`data/go-tool.json`)

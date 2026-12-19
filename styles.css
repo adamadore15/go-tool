@@ -463,3 +463,10 @@ body.phone { font-size: 16px; }
 .tbar.big { height: 10px; max-width: 320px; }
 .time-bar-row:empty { display: none; }
 .boss-page .hint .tbar.big { display: inline-block; width: 160px; vertical-align: middle; margin: 0 6px; }
+.w-ico { width: 34px; height: 34px; object-fit: contain; display: block; }
+.w-ico.sm { width: 20px; height: 20px; display: inline-block; vertical-align: middle; margin-right: 4px; }
+.pill.w-pill { padding: 4px 10px; border-radius: 12px; }
+.pill.w-pill.on { background: color-mix(in srgb, var(--accent) 25%, var(--panel)); border-color: var(--accent); border-width: 2px; }
+.tier-ico { width: 24px; height: 24px; }
+.pills.weather { display: grid; grid-template-columns: repeat(7, minmax(0, 52px)); gap: 6px; }
+.pills.weather .w-pill { padding: 4px 0; display: grid; place-items: center; }

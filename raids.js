@@ -297,6 +297,19 @@ window.Raids = (function () {
     const m = slot.uid ? Store.mons().find((x) => x.uid === slot.uid) : null;
     return BYID[m ? m.entry : slot.entry || (slot.snap && slot.snap.entry)] || null;
   }
+  // CP while Mega Evolved (Lee): exact for a logged Pokémon with IVs and level (Mega stats at its own level, +1 for a
+  // Best Buddy); otherwise worked out from its normal CP, assuming 15/15/15 (off by about 1%), and marked "≈".
+  // Worked out on the PC (pvp.js) and kept in the slot as mcp / mcpEst, so the phone can show it too.
+  function megaCP(s, e, m, cp) {
+    if (!s.mega || !e || !e.ms || !e.ms[s.mega] || !window.PvP) return null;
+    const ms = e.ms[s.mega].s;
+    if (m && m.iv && m.iv.every((x) => x !== '' && x != null) && m.level !== '' && m.level != null) {
+      return { cp: PvP.cp(ms, m.iv.map(Number), Number(m.level) + (m.bb ? 1 : 0)), est: false };
+    }
+    if (!cp || !e.stats) return null;
+    const q = (st) => (st[0] + 15) * Math.sqrt((st[1] + 15) * (st[2] + 15));
+    return { cp: Math.floor(Number(cp) * q(ms) / q(e.stats)), est: true };
+  }
   // what a slot shows: species, kind, CP and moves (a logged Pokémon's snapshot, else what was typed in)
   function slotInfo(s) {
     if (!s) return null;
@@ -310,14 +323,18 @@ window.Raids = (function () {
       megas = megaKeys(e);
       if (m) megas = megas.filter((k) => (m.mega && typeof m.mega === 'object' ? Number(m.mega[k]) || 0 : Number(m.mega) || 0) > 0);
     }
-    return { e, m, kind, megas, cp: snap.cp || '', fast: snap.fast || '', charged: (snap.charged || []).filter(Boolean),
+    const live = megaCP(s, e, m, snap.cp);
+    const mcp = live ? live.cp : s.mega && s.mcp ? s.mcp : '', mest = live ? live.est : !!s.mcpEst;
+    return { e, m, kind, megas, cp: snap.cp || '', mcp, mest, fast: snap.fast || '', charged: (snap.charged || []).filter(Boolean),
       name: (s.mega ? (e.primal ? 'Primal ' : 'Mega ') : KIND_WORD[kind] || '') + e.name + (s.mega && s.mega !== 'M' ? ' ' + s.mega : '') + (e.form ? ` (${e.form})` : '') };
   }
+  // "CP 3100" normally; for a Mega Evolved slot its Mega CP in the Mega pink, with the normal CP as a tooltip
+  const cpText = (x) => (x.mcp ? `<span class="cp-mega" title="${x.cp ? 'CP ' + esc(x.cp) + ' before Mega Evolving' : ''}${x.mest ? ' (Mega CP estimated from it)' : ''}">CP ${x.mest ? '≈' : ''}${esc(x.mcp)}</span>` : x.cp ? `CP ${esc(x.cp)}` : '');
   const shotTag = (r) => (r.shot ? '<span class="tag shot" title="Team screenshot from the phone">📷 screenshot</span>' : '');
   function teamHTML(team, small) {
     const t = (team || []).filter(Boolean);
     if (!t.length) return '<span class="tag warn">needs team</span>';
-    if (!small) return `<div class="team-view">${t.map((s) => { const x = slotInfo(s); return x ? `<div class="tv-mon">${img(icon(x.e, s.mega), 'ico sm', '')}<div><b>${esc(x.name)}</b>${x.cp ? ` <span class="hint">CP ${esc(x.cp)}</span>` : ''}<div class="hint">${moveLine([x.fast, ...x.charged])}</div></div></div>` : ''; }).join('')}</div>`;
+    if (!small) return `<div class="team-view">${t.map((s) => { const x = slotInfo(s); return x ? `<div class="tv-mon">${img(icon(x.e, s.mega), 'ico sm', '')}<div><b>${esc(x.name)}</b>${x.cp || x.mcp ? ` <span class="hint">${cpText(x)}</span>` : ''}<div class="hint">${moveLine([x.fast, ...x.charged])}</div></div></div>` : ''; }).join('')}</div>`;
     return `<span class="r-team">${t.map((s) => { const e = slotEntry(s); return e ? img(icon(e, s.mega), small ? 'ico tiny' : 'ico sm', slotLabel(s)).replace('<img', `<img title="${esc(slotLabel(s))}"`) : ''; }).join('')}</span>`;
   }
 
@@ -473,8 +490,8 @@ window.Raids = (function () {
       return `<div class="tslot${x.kind === 'shadow' ? ' shadow' : ''}${pickSlot === i ? ' on' : ''}">
         ${img(icon(x.e, s.mega), 'ico sm', '')}
         <div class="tslot-body">
-          <div><b>${esc(x.name)}</b>${!typed ? ` <span class="hint">${x.cp ? 'CP ' + esc(x.cp) : ''}${x.m && x.m.nick ? ' · ' + esc(x.m.nick) : ''}</span>` : ''}</div>
-          ${typed ? `<div class="tslot-edit"><label>CP <input type="number" min="10" max="9999" data-scp="${i}" value="${esc(x.cp)}"></label>
+          <div><b>${esc(x.name)}</b>${!typed ? ` <span class="hint">${cpText(x)}${x.m && x.m.nick ? ' · ' + esc(x.m.nick) : ''}</span>` : ''}</div>
+          ${typed ? `<div class="tslot-edit"><label>CP <input type="number" min="10" max="9999" data-scp="${i}" value="${esc(x.cp)}"></label>${x.mcp ? ` <span class="hint">→ ${cpText(x)}</span>` : ''}
             <select data-smove="${i}|fast" title="Fast move">${opt(fastL, x.fast)}</select>
             <select data-smove="${i}|0" title="Charged move">${opt(chL, x.charged[0])}</select>
             <select data-smove="${i}|1" title="Second charged move">${opt(chL, x.charged[1])}</select></div>`
@@ -596,6 +613,11 @@ window.Raids = (function () {
         delete r.timeText;
         r.effects = (r.effects || []).filter((k) => k !== 'dpunch' || r.tier === 'mega');
         r.team = r.team.map((s) => (s && s.uid && !s.snap ? snapOf(s) : s));
+        r.team.forEach((s) => {
+          if (!s) return;
+          const x = s.mega ? slotInfo(s) : null;
+          if (x && x.mcp) { s.mcp = x.mcp; if (x.mest) s.mcpEst = true; else delete s.mcpEst; } else { delete s.mcp; delete s.mcpEst; }
+        });
         if (isNew) r.from = PHONE ? 'phone' : 'pc';
         // the screenshot: a new one waits on this device until sync sends it; a removed one's gist is deleted
         const oldShot = (raid && raid.shot) || '';

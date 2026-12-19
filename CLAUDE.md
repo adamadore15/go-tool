@@ -154,7 +154,8 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
   species. Logged picks snapshot species, kind, CP and moves (the phone has no logged Pokémon, so it shows the team from the
   snapshot; older teams get the species added when the PC opens); any-species picks get CP and fast + 2 charged dropdowns and a Shadow toggle.
   Mega pills show for Mega-capable slots (logged: Mega level unlocked; never Shadow); **one Mega per team**, turning one on turns
-  the others off (Lee).
+  the others off (Lee). A Mega Evolved slot shows its **Mega CP in the Mega pink** (`cp-mega`, #e84a85): exact from a logged
+  Pokémon's IVs + level, else estimated from its normal CP assuming 15/15/15 and shown "≈"; saved as `mcp`/`mcpEst` for the phone.
 - Time bar: share of the tier's time limit used (green < 50%, amber < 80%, red), with "time left" on the form and boss page.
 
 ## Save shape (`data/go-tool.json`)

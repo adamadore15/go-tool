@@ -189,14 +189,16 @@ def main():
                 flags += 'n' if suffix == '.icon.png' else 's'
         if flags:
             gmax[n] = flags
-    # one icon per Mega for species with more than one (Charizard X / Y, ...): mega-{dex}-{letter}.webp
+    # one icon per Mega / Primal (Mega Gengar, Charizard X / Y, Primal Kyogre...): mega-{dex}-{letter}.webp
+    # (the raid log shows a Mega boss with its Mega icon; Lee, 2026-12-19)
     megas = {}
     for e in dex:
-        if len(e.get('megas') or []) < 2 or e['num'] in megas:
+        if not e.get('mega') or e['num'] in megas:
             continue
+        keys = e['megas'] if len(e.get('megas') or []) >= 2 else (list((e.get('ms') or {}).keys())[:1] or ['M'])
         got = {}
-        for k in e['megas']:
-            name = f"pm{e['num']}.fMEGA" + ('' if k == 'M' else '_' + k)
+        for k in keys:
+            name = f"pm{e['num']}.fPRIMAL" if e.get('primal') else f"pm{e['num']}.fMEGA" + ('' if k == 'M' else '_' + k)
             flags = ''
             for suffix, out, flag in (('.icon.png', '', 'n'), ('.s.icon.png', '.s', 's')):
                 path = os.path.join(OUT, f"mega-{e['num']}-{k}{out}.webp")

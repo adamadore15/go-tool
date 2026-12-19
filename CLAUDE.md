@@ -58,7 +58,7 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 - **Several Megas** (2026-11-30): `megas` in dex.js (e.g. `['X','Y']`, `'M'` = plain Mega; only when 2+, from each row's
   `tempEvoOverrides`) gives each Mega its own level: `m.mega = {X: 0..4, Y: 0..4}` (an older single number counts for all
   until next edit). Card: one row of pips per Mega, stacked top-right, led by its letter (Lee's pick). Z Megas (Absol,
-  Lucario, Garchomp) will follow on their own once the game data lists them. Mega icons: `sprites/mega-{dex}-{k}.webp` (form labels).
+  Lucario, Garchomp) will follow on their own once the game data lists them. Mega icons: `sprites/mega-{dex}-{k}.webp` for **every** Mega/Primal since 2026-12-19 (`GOSPRITES_MEGA`; single Megas use their `ms` key, Primals `pm{dex}.fPRIMAL`).
 - Purified Pokémon also get Return, Shadow ones Frustration, in the charged-move pickers (`KIND_MOVES` in pokemon.js).
 - Crowned Zacian/Zamazenta and Eternatus (`maxMoves: true`) call their moves just "Guard" and "Spirit".
 - **Icon-only costumes**: the game data drops old event costumes (Party Hat Blastoise, Sleep Cap Snorlax…) but PokeMiners
@@ -129,7 +129,7 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 - Phone = on-the-spot fields only; the team is filled in later on the PC from a screenshot ("needs team" tags/filter).
 - A Shadow raid can't be a Mega raid. Mega bosses use the base species' movepool.
 - **Tiers** (Lee, 2026-12-19, from Bulbapedia "Raid Battle (GO)"): only One-star (180 s), Three-star (180 s), Mega (300 s),
-  Legendary (300 s). Auto-picked: Mega raid → Mega; `cls` legendary/mythic/ultra_beast → Legendary; else the tier last used
+  Legendary (300 s). A Mega boss is always (and only) the Mega tier, so the form offers just that pill; non-Mega bosses get 1★/3★/Legendary. Auto-picked: `cls` legendary/mythic/ultra_beast → Legendary; else the tier last used
   for that boss. Ultra Beasts + Necrozma (dex 793–800, 803–806, `ULTRA` in raids.js) show the Ultra Wormhole instead of the
   Legendary egg. Pictures go in `img/raids/` (`egg-1`, `egg-3`, `egg-mega`, `egg-legendary`, `ultra-wormhole`, .webp), supplied
   by Lee (not in PokeMiners' Images), 96px trimmed WebP, listed in `TIER_PICS`.
@@ -137,7 +137,7 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
   `Images/Weather/weatherIcon_large_*Day.png`.
 - Weather boost (Lee): in attempt lists (not the entry form) a boss move whose type the raid's weather boosts gets a gold
   outline (`BOOST` in raids.js); the weather icon already shows on the row, so none beside the move (Lee).
-- Adventure effects (Lee): optional toggles `effects: ['blade','bash','dpunch']` = Behemoth Blade, Behemoth Bash,
+- Adventure effects (Lee): **one at most** (they can't be combined), `effects: [] | ['blade'|'bash'|'dpunch']` = Behemoth Blade, Behemoth Bash,
   Dynamic Punch+ (Mega raids only; dropped on save otherwise). Picked on banner cards (greyed until picked), shown in lists as tags with the Pokémon's portrait (`EFFECTS` in raids.js).
   Pictures in `img/effects/`: `{blade,bash,dpunch}.webp` (portraits, 96px) and `{k}-banner.webp` (384×98). Zacian/Zamazenta from
   PokeMiners `Images/AdventureEffect/`; Mega Mewtwo X portrait and the Dynamic Punch+ banner supplied by Lee.

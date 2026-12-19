@@ -12,7 +12,7 @@
 //   tier: '1' | '3' | 'mega' | 'legendary' (Lee's four, from Bulbapedia's Raid Battle (GO) table),
 //   win: true | false, time: seconds elapsed (number, may have tenths) | '',
 //   fast, charged: the boss's moves (ids in moves.js) | '', weather: key of WEATHER | '',
-//   effects: ['blade' | 'bash' | 'dpunch'] adventure effects used (Dynamic Punch+ only in Mega raids),
+//   effects: [] | ['blade' | 'bash' | 'dpunch'] the adventure effect used, one at most (Dynamic Punch+ only in Mega raids),
 //   team: [slot x6] (slot = { uid, mega?, snap: { cp, fast, charged } } a logged Pokémon, its moves and CP as they were
 //         when the team was filled in | { entry, kind?: 'shadow', mega? } a Pokémon typed by name | null),
 //   note, from: 'phone' | 'pc' }
@@ -111,7 +111,7 @@ window.Raids = (function () {
     if (r.mega) return 'mega';
     if (e.cls || ULTRA.has(e.num)) return 'legendary';
     const prev = Store.raids().filter((x) => x.boss === r.boss && x.tier && x.id !== r.id).sort((a, b) => ((b.updated || '') > (a.updated || '') ? 1 : -1))[0];
-    return prev ? prev.tier : '';
+    return prev && prev.tier !== 'mega' ? prev.tier : '';
   }
   // how much of the tier's time limit the attempt used: green under half, amber to 80%, red past that
   function timeBar(r, big) {
@@ -306,7 +306,7 @@ window.Raids = (function () {
           ${e.shadow ? `<button type="button" class="pill${r.shadow ? ' on' : ''}" data-shadow="1">Shadow raid</button>` : ''}
         </div>` : ''}
         <div class="hint">Raid tier</div>
-        <div class="seg-row tiers">${TIERS.map((t) => `<button type="button" class="pill tier${r.tier === t.k ? ' on' : ''}" data-tier="${t.k}">${tierBadge({ tier: t.k, boss: r.boss })}<span>${t.k === 'legendary' && ULTRA.has(e.num) ? 'Ultra Beast' : t.name}</span></button>`).join('')}</div>`;
+        <div class="seg-row tiers">${TIERS.filter((t) => (t.k === 'mega') === !!r.mega).map((t) => `<button type="button" class="pill tier${r.tier === t.k ? ' on' : ''}" data-tier="${t.k}">${tierBadge({ tier: t.k, boss: r.boss })}<span>${t.k === 'legendary' && ULTRA.has(e.num) ? 'Ultra Beast' : t.name}</span></button>`).join('')}</div>`;
     }
     function resultsHTML() {
       const res = searchBoss(query);
@@ -429,12 +429,13 @@ window.Raids = (function () {
       if (b.dataset.again) { const [boss, mega, sh] = b.dataset.again.split('|'); Object.assign(r, { boss, mega, shadow: sh === '1', fast: '', charged: '' }); r.tier = autoTier(r); return draw(); }
       if (b.dataset.tier) { r.tier = b.dataset.tier; return draw(); }
       if (b.id === 'rqChange') { r.boss = ''; query = ''; focusSearch = true; return draw(); }
-      if ('mega' in b.dataset) { r.mega = b.dataset.mega; if (r.mega) r.shadow = false; r.tier = autoTier(r) || r.tier; return draw(); }
-      if (b.dataset.shadow) { r.shadow = !r.shadow; if (r.shadow) r.mega = ''; return draw(); }
+      if ('mega' in b.dataset) { r.mega = b.dataset.mega; if (r.mega) r.shadow = false; r.tier = autoTier(r); if (!r.mega) r.effects = (r.effects || []).filter((k) => k !== 'dpunch'); return draw(); }
+      if (b.dataset.shadow) { r.shadow = !r.shadow; if (r.shadow && r.mega) { r.mega = ''; r.tier = autoTier(r); r.effects = (r.effects || []).filter((k) => k !== 'dpunch'); } return draw(); }
       if (b.dataset.win) { r.win = b.dataset.win === '1'; return draw(); }
       if (b.dataset.fast) { r.fast = r.fast === b.dataset.fast ? '' : b.dataset.fast; return draw(); }
       if (b.dataset.charged) { r.charged = r.charged === b.dataset.charged ? '' : b.dataset.charged; return draw(); }
-      if (b.dataset.effect) { const fx = new Set(r.effects || []); fx.has(b.dataset.effect) ? fx.delete(b.dataset.effect) : fx.add(b.dataset.effect); r.effects = EFFECTS.map((x) => x.k).filter((k) => fx.has(k)); return draw(); }
+      // one adventure effect at a time (Lee: they can't be combined); tap the picked one again to clear it
+      if (b.dataset.effect) { r.effects = (r.effects || []).includes(b.dataset.effect) ? [] : [b.dataset.effect]; return draw(); }
       if (b.dataset.weather) { r.weather = r.weather === b.dataset.weather ? '' : b.dataset.weather; return draw(); }
       if (b.id === 'rqLastTeam') {
         const g = groups().find((x) => x.key === bossKey(r));

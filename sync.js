@@ -83,10 +83,10 @@ window.RaidSync = (function () {
   async function readGist(id) {
     const g = await gh('/gists/' + id);
     const f = g.files && g.files[FILE];
-    if (!f) return [];
+    if (!f) return {};
     let text = f.content;
     if (f.truncated) text = await (await fetch(f.raw_url, { cache: 'no-store' })).text();
-    try { return JSON.parse(text).raids || []; } catch (e) { return []; }
+    try { return JSON.parse(text) || {}; } catch (e) { return {}; }
   }
 
   // screenshots waiting on this device go up as their own secret gist; the raid then names that gist
@@ -142,13 +142,16 @@ window.RaidSync = (function () {
       let theirs;
       try { theirs = await readGist(id); }
       catch (e) { if (!e.gone) throw e; cfg.gist = null; id = await findGist(); theirs = await readGist(id); }
-      Store.mergeRaids(theirs);
+      const tRaids = theirs.raids || [];
+      Store.mergeRaids(tRaids);
+      Store.mergeBossEdits(theirs.bossEdits);
       await shotsUp();
-      const mine = Store.allRaids();
+      const mine = Store.allRaids(), edits = Store.bossEdits();
       // only write when this device has something the gist doesn't
-      const tMap = new Map(theirs.map((r) => [r.id, r.updated || '']));
-      const ahead = mine.some((r) => !tMap.has(r.id) || (r.updated || '') > tMap.get(r.id));
-      if (ahead) await gh('/gists/' + id, { method: 'PATCH', body: JSON.stringify({ files: { [FILE]: { content: JSON.stringify({ raids: mine }) } } }) });
+      const tMap = new Map(tRaids.map((r) => [r.id, r.updated || '']));
+      const ahead = mine.some((r) => !tMap.has(r.id) || (r.updated || '') > tMap.get(r.id))
+        || (edits.updated || '') > ((theirs.bossEdits || {}).updated || '');
+      if (ahead) await gh('/gists/' + id, { method: 'PATCH', body: JSON.stringify({ files: { [FILE]: { content: JSON.stringify({ raids: mine, bossEdits: edits }) } } }) });
       await shotsTidy();
       cfg.last = new Date().toISOString(); saveCfg();
       setState('ok');

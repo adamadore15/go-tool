@@ -14,7 +14,10 @@
 //   fast, charged: the boss's moves (ids in moves.js) | '', weather: key of WEATHER | '',
 //   effects: [] | ['blade' | 'bash' | 'dpunch'] the adventure effect used, one at most (Dynamic Punch+ only in Mega raids),
 //   team: [slot x6] (slot = { uid, mega?, snap: { cp, fast, charged } } a logged Pokémon, its moves and CP as they were
-//         when the team was filled in | { entry, kind?: 'shadow', mega? } a Pokémon typed by name | null),
+//         when the team was filled in | { entry, kind?: 'shadow', mega?, cp?, fast?, charged?: [] } a Pokémon picked
+//         by name, with the CP and moves typed in by hand | null). One Mega at most per team (Lee).
+//   shot: '' | 'pending' | gist id: a team screenshot taken on the phone, to be replaced by a real team on the PC
+//         (the picture lives in Shots/its own gist, see sync.js),
 //   note, from: 'phone' | 'pc' }
 window.Raids = (function () {
   const $ = (id) => document.getElementById(id);
@@ -277,14 +280,61 @@ window.Raids = (function () {
     const m = slot.uid ? Store.mons().find((x) => x.uid === slot.uid) : null;
     return BYID[m ? m.entry : slot.entry] || null;
   }
+  // what a slot shows: species, kind, CP and moves (a logged Pokémon's snapshot, else what was typed in)
+  function slotInfo(s) {
+    if (!s) return null;
+    const m = s.uid ? Store.mons().find((x) => x.uid === s.uid) : null;
+    const e = BYID[m ? m.entry : s.entry];
+    if (!e) return null;
+    const kind = m ? (window.Catalog ? Catalog.kindOf(m) : m.kind || 'regular') : s.kind || 'regular';
+    const snap = s.snap || (m ? { cp: m.cp, fast: m.fast, charged: m.charged } : s);
+    let megas = [];
+    if (kind !== 'shadow' && e.ms) {
+      megas = megaKeys(e);
+      if (m) megas = megas.filter((k) => (m.mega && typeof m.mega === 'object' ? Number(m.mega[k]) || 0 : Number(m.mega) || 0) > 0);
+    }
+    return { e, m, kind, megas, cp: snap.cp || '', fast: snap.fast || '', charged: (snap.charged || []).filter(Boolean),
+      name: (s.mega ? (e.primal ? 'Primal ' : 'Mega ') : KIND_WORD[kind] || '') + e.name + (s.mega && s.mega !== 'M' ? ' ' + s.mega : '') + (e.form ? ` (${e.form})` : '') };
+  }
+  const shotTag = (r) => (r.shot ? '<span class="tag shot" title="Team screenshot from the phone">📷 screenshot</span>' : '');
   function teamHTML(team, small) {
     const t = (team || []).filter(Boolean);
     if (!t.length) return '<span class="tag warn">needs team</span>';
+    if (!small) return `<div class="team-view">${t.map((s) => { const x = slotInfo(s); return x ? `<div class="tv-mon">${img(icon(x.e, s.mega), 'ico sm', '')}<div><b>${esc(x.name)}</b>${x.cp ? ` <span class="hint">CP ${esc(x.cp)}</span>` : ''}<div class="hint">${moveLine([x.fast, ...x.charged])}</div></div></div>` : ''; }).join('')}</div>`;
     return `<span class="r-team">${t.map((s) => { const e = slotEntry(s); return e ? img(icon(e, s.mega), small ? 'ico tiny' : 'ico sm', slotLabel(s)).replace('<img', `<img title="${esc(slotLabel(s))}"`) : ''; }).join('')}</span>`;
   }
 
+  // a phone screenshot, made small enough to sync (about 150 KB) but still readable
+  function shrink(file) {
+    return new Promise((ok, bad) => {
+      const url = URL.createObjectURL(file), im = new Image();
+      im.onload = () => {
+        const k = Math.min(1, 1400 / im.height, 900 / im.width);
+        const c = document.createElement('canvas');
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        ok(c.toDataURL('image/jpeg', 0.72));
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); bad(new Error('That file isn’t a picture.')); };
+      im.src = url;
+    });
+  }
+  function dropShot(shot, id) {
+    if (!shot) return;
+    if (shot === 'pending') Shots.del(id); else if (window.RaidSync) RaidSync.trash(shot);
+  }
+  function loadShot(r, el) {
+    if (!el) return;
+    const src = r._shot || null;
+    if (src) { el.src = src; return; }
+    if (!window.RaidSync) return;
+    RaidSync.shot(r).then((d) => { if (d) el.src = d; else el.replaceWith(Object.assign(document.createElement('span'), { className: 'hint', textContent: RaidSync.connected() ? 'The screenshot hasn’t arrived from the phone yet.' : 'Turn on phone sync to see the screenshot.' })); })
+      .catch(() => el.replaceWith(Object.assign(document.createElement('span'), { className: 'hint', textContent: 'Couldn’t download the screenshot. Try again when online.' })));
+  }
+
   // ---- the entry form (phone and PC) ----
-  // opts: { team: show the team section (PC), onDone(saved|null) }
+  // opts: { team: show the team section (PC), back: a "← Back" button on top (phone), onDone(saved|null, 'deleted'?) }
   function form(host, raid, opts) {
     opts = opts || {};
     const isNew = !raid || !raid.id;
@@ -293,6 +343,7 @@ window.Raids = (function () {
     while (r.team.length < 6) r.team.push(null);
     let query = '';
     let focusSearch = opts.focus !== false;
+    let pickSlot = null, pickQ = '';   // the team slot whose picker is open (PC)
 
     function bossPart() {
       const e = BYID[r.boss];
@@ -328,6 +379,7 @@ window.Raids = (function () {
       if (r.charged && !charged.includes(r.charged)) charged.push(r.charged);
       const tl = parseTime(r.timeText != null ? r.timeText : fmtTime(r.time));
       host.innerHTML = `
+        ${opts.back ? '<button type="button" class="btn ghost back" data-cancel="1">← Back</button>' : ''}
         ${opts.title !== false ? `<h2>${isNew ? 'Log a raid' : 'Edit raid'}</h2>` : ''}
         <section class="rq-sec">${bossPart()}</section>
         ${e ? `
@@ -356,13 +408,14 @@ window.Raids = (function () {
           <label class="big-label">Adventure effects <span class="hint">(optional)</span></label>
           <div class="fx-cards">${EFFECTS.filter((x) => !x.mega || r.tier === 'mega').map((x) => `<button type="button" class="fx-card${(r.effects || []).includes(x.k) ? ' on' : ''}" data-effect="${x.k}" style="background-image:url('img/effects/${x.k}-banner.webp')">${fxPortrait(x, 'big')}<span>${x.n}</span></button>`).join('')}</div>
         </section>
+        <section class="rq-sec">
+          <label class="big-label">Team screenshot <span class="hint">(optional${opts.team ? '' : ': fill the team in later on the PC'})</span></label>
+          ${shotHTML()}
+        </section>
         ${opts.team ? `<section class="rq-sec">
-          <label class="big-label">Your team <span class="hint">(type to search your logged Pokémon, or any Pokémon)</span></label>
-          <div class="team-grid">${r.team.map((old, i) => {
-            const text = r['_slot' + i] != null ? r['_slot' + i] : slotLabel(old);
-            const s = r['_slot' + i] != null ? (text.trim() ? readSlot(text) : null) : old;
-            const se = s ? slotEntry(s) : null;
-            return `<label class="team-slot">${se ? img(icon(se, s.mega), 'ico sm', '') : `<span class="ico sm none">${s === undefined ? '?' : i + 1}</span>`}<input name="slot${i}" list="raidPick" value="${esc(text)}" placeholder="Pokémon ${i + 1}"></label>`; }).join('')}</div>
+          <label class="big-label">Your team <span class="hint">(pick from your logged Pokémon, or any Pokémon; one Mega at most)</span></label>
+          <div class="team-grid">${r.team.map(slotHTML).join('')}</div>
+          ${pickSlot != null ? pickerHTML() : ''}
           <div class="row"><button type="button" class="btn ghost" id="rqLastTeam">Same team as last time vs this boss</button>
             <button type="button" class="btn ghost" id="rqClearTeam">Clear team</button></div>
         </section>` : ''}
@@ -380,28 +433,60 @@ window.Raids = (function () {
       const s = $('rqSearch');
       if (s && focusSearch) s.focus();
       focusSearch = false;
+      loadShot(r, $('rqShotImg'));
+      const pq = $('rqPickQ');
+      if (pq) { pq.focus(); pq.setSelectionRange(pq.value.length, pq.value.length); }
+    }
+    const shotOn = () => (r._shot !== undefined ? !!r._shot : !!r.shot);
+    function shotHTML() {
+      const has = shotOn();
+      const drop = r._drop !== undefined ? r._drop : hasTeam(r);
+      return `<div class="shot-row">${has ? '<img id="rqShotImg" class="shot-thumb" alt="Team screenshot" title="Click to enlarge">' : ''}
+          <div class="shot-btns"><label class="btn ghost">${has ? 'Replace' : '📷 Add screenshot'}<input type="file" accept="image/*" id="rqShotFile" hidden></label>
+          ${has ? '<button type="button" class="btn ghost" id="rqShotDel">Remove</button>' : ''}</div></div>
+        ${opts.team && has && r._shot === undefined ? `<label class="chk"><input type="checkbox" id="rqShotDrop"${drop ? ' checked' : ''}> Remove the screenshot when I save (the team below replaces it)</label>` : ''}`;
+    }
+    function slotHTML(s, i) {
+      const x = slotInfo(s);
+      if (!x) return `<button type="button" class="tslot empty${pickSlot === i ? ' on' : ''}" data-schange="${i}">+ Pokémon ${i + 1}</button>`;
+      const typed = !s.uid;
+      const fastL = [...(x.e.fm || []), ...(x.e.efm || [])], chL = [...(x.e.cm || []), ...(x.e.ecm || [])];
+      if (x.kind === 'shadow') chL.push('FRUSTRATION'); else if (x.kind === 'purified') chL.push('RETURN');
+      const opt = (list, sel) => `<option value="">—</option>${[...new Set([...list, sel].filter(Boolean))].map((id) => `<option value="${esc(id)}"${id === sel ? ' selected' : ''}>${esc(moveName(id))}</option>`).join('')}`;
+      return `<div class="tslot${x.kind === 'shadow' ? ' shadow' : ''}${pickSlot === i ? ' on' : ''}">
+        ${img(icon(x.e, s.mega), 'ico sm', '')}
+        <div class="tslot-body">
+          <div><b>${esc(x.name)}</b>${!typed ? ` <span class="hint">${x.cp ? 'CP ' + esc(x.cp) : ''}${x.m && x.m.nick ? ' · ' + esc(x.m.nick) : ''}</span>` : ''}</div>
+          ${typed ? `<div class="tslot-edit"><label>CP <input type="number" min="10" max="9999" data-scp="${i}" value="${esc(x.cp)}"></label>
+            <select data-smove="${i}|fast" title="Fast move">${opt(fastL, x.fast)}</select>
+            <select data-smove="${i}|0" title="Charged move">${opt(chL, x.charged[0])}</select>
+            <select data-smove="${i}|1" title="Second charged move">${opt(chL, x.charged[1])}</select></div>`
+          : `<div class="hint">${moveLine([x.fast, ...x.charged]) || 'moves not logged'}</div>`}
+          ${x.megas.length || (typed && x.e.shadow) ? `<div class="seg-row small">${x.megas.map((k) => `<button type="button" class="pill${s.mega === k ? ' on' : ''}" data-smega="${i}|${k}">${megaLabel(x.e, k)}</button>`).join('')}
+            ${typed && x.e.shadow ? `<button type="button" class="pill shadow-pill${x.kind === 'shadow' ? ' on' : ''}" data-sshadow="${i}">Shadow</button>` : ''}</div>` : ''}
+        </div>
+        <div class="tslot-act"><button type="button" class="btn ghost" data-schange="${i}" title="Pick another">Change</button><button type="button" class="btn ghost" data-sclear="${i}" title="Empty this slot">✕</button></div>
+      </div>`;
+    }
+    function pickerHTML() {
+      return `<div class="tpick"><div class="row"><input id="rqPickQ" class="big-input" type="search" placeholder="Pokémon ${pickSlot + 1}: search your logged Pokémon, or any Pokémon" value="${esc(pickQ)}" autocomplete="off">
+        <button type="button" class="btn ghost" id="rqPickClose">Close</button></div><div id="rqPickRes">${pickResults()}</div></div>`;
+    }
+    function pickResults() {
+      const q = norm(pickQ);
+      const mons = Store.mons().filter((m) => { const e = BYID[m.entry]; return e && (!q || norm(`${m.nick || ''} ${e.name} ${e.form || ''} ${KIND_WORD[Catalog.kindOf(m)] || ''}`).includes(q)); })
+        .sort((a, b) => (Number(b.cp) || 0) - (Number(a.cp) || 0)).slice(0, 40);
+      const others = q ? searchBoss(pickQ).slice(0, 12) : [];
+      return `${mons.length ? `<div class="hint">Your logged Pokémon</div><div class="pick-list">${mons.map((m) => { const x = slotInfo({ uid: m.uid });
+          return `<button type="button" class="pick-row${x.kind === 'shadow' ? ' shadow' : ''}" data-pmon="${esc(m.uid)}">${img(icon(x.e), 'ico sm', '')}<span><b>${esc(x.name)}</b>${m.nick ? ' · ' + esc(m.nick) : ''}<br><span class="hint">${moveLine([x.fast, ...x.charged])}</span></span><span class="num">${m.cp ? 'CP ' + esc(m.cp) : ''}</span></button>`; }).join('')}</div>`
+        : `<p class="hint">${Store.mons().length ? 'None of your logged Pokémon match.' : 'No Pokémon logged in the Catalog yet: type a name to pick any Pokémon.'}</p>`}
+        ${others.length ? `<div class="hint">Any Pokémon (type its CP and moves after)</div><div class="pick-list">${others.map((e) => `<button type="button" class="pick-row" data-pentry="${esc(e.id)}">${img(icon(e), 'ico sm', '')}<span>${esc(entryName(e))}</span><span class="num">#${e.num}</span></button>`).join('')}</div>` : ''}`;
     }
     function readInputs() {
       const t = $('rqTime'); if (t) r.timeText = t.value;
       const d = $('rqDate'); if (d) r.date = d.value || r.date;
       const n = $('rqNote'); if (n) r.note = n.value.trim();
-      if (opts.team) for (let i = 0; i < 6; i++) { const el = host.querySelector(`[name=slot${i}]`); if (el) r['_slot' + i] = el.value; }
     }
-    function applySlots() {
-      const missing = [];
-      if (!opts.team) return missing;
-      r.team = r.team.map((old, i) => {
-        const text = r['_slot' + i];
-        delete r['_slot' + i];
-        if (text == null) return old;
-        if (text === slotLabel(old)) return old;
-        const s = readSlot(text);
-        if (s === undefined) { missing.push(text); return old; }
-        return s;
-      });
-      return missing;
-    }
-
     host.oninput = (ev) => {
       if (ev.target.id === 'rqSearch') {
         query = ev.target.value;
@@ -410,22 +495,32 @@ window.Raids = (function () {
         const tl = parseTime(ev.target.value);
         $('rqTimeHint').textContent = tl === null ? 'Type it like 1:42 or 142' : tl === '' ? '' : '= ' + fmtTime(tl);
         $('rqBar').innerHTML = tl ? timeBar({ tier: r.tier, time: tl }, true) : '';
+      } else if (ev.target.id === 'rqPickQ') {
+        pickQ = ev.target.value;
+        $('rqPickRes').innerHTML = pickResults();
       }
     };
-    // picking a team member only swaps that slot's picture; the slots are read when saving
     host.onchange = (ev) => {
-      const m = /^slot(\d)$/.exec(ev.target.name || '');
-      if (!m) return;
-      const s = ev.target.value.trim() ? readSlot(ev.target.value) : null;
-      const se = s ? slotEntry(s) : null;
-      const pic = ev.target.previousElementSibling;
-      const i = Number(m[1]);
-      pic.outerHTML = se ? img(icon(se, s.mega), 'ico sm', '') : `<span class="ico sm none">${s === undefined ? '?' : i + 1}</span>`;
+      const t = ev.target, d = t.dataset;
+      if (t.id === 'rqShotFile' && t.files && t.files[0]) {
+        readInputs();
+        shrink(t.files[0]).then((data) => { r._shot = data; draw(); }).catch((e) => alert(e.message));
+      }
+      if (t.id === 'rqShotDrop') r._drop = t.checked;
+      if (d.scp) { const s = r.team[Number(d.scp)]; if (s) { s.cp = t.value ? Number(t.value) : ''; if (!s.cp) delete s.cp; } }
+      if (d.smove) {
+        const [i, which] = d.smove.split('|'); const s = r.team[Number(i)]; if (!s) return;
+        if (which === 'fast') { s.fast = t.value; if (!s.fast) delete s.fast; }
+        else { const c = (s.charged || []).slice(); c[Number(which)] = t.value; s.charged = c.filter(Boolean); if (!s.charged.length) delete s.charged; }
+      }
     };
     host.onkeydown = (ev) => {
       if (ev.target.id === 'rqSearch' && ev.key === 'Enter') { ev.preventDefault(); const first = host.querySelector('[data-pick]'); if (first) first.click(); }
+      if (ev.target.id === 'rqPickQ' && ev.key === 'Enter') { ev.preventDefault(); const first = host.querySelector('[data-pmon],[data-pentry]'); if (first) first.click(); }
+      if (ev.target.id === 'rqPickQ' && ev.key === 'Escape') { ev.preventDefault(); pickSlot = null; draw(); }
     };
     host.onclick = (ev) => {
+      if (ev.target.id === 'rqShotImg' || ev.target.classList.contains('shot-thumb')) { ev.target.classList.toggle('zoom'); return; }
       const b = ev.target.closest('button');
       if (!b) return;
       readInputs();
@@ -441,18 +536,37 @@ window.Raids = (function () {
       // one adventure effect at a time (Lee: they can't be combined); tap the picked one again to clear it
       if (b.dataset.effect) { r.effects = (r.effects || []).includes(b.dataset.effect) ? [] : [b.dataset.effect]; return draw(); }
       if (b.dataset.weather) { r.weather = r.weather === b.dataset.weather ? '' : b.dataset.weather; return draw(); }
+      // team slots (PC)
+      if (b.dataset.schange) { pickSlot = Number(b.dataset.schange); pickQ = ''; return draw(); }
+      if (b.id === 'rqPickClose') { pickSlot = null; return draw(); }
+      if (b.dataset.sclear) { r.team[Number(b.dataset.sclear)] = null; return draw(); }
+      if (b.dataset.pmon || b.dataset.pentry) {
+        r.team[pickSlot] = b.dataset.pmon ? snapOf({ uid: b.dataset.pmon }) : { entry: b.dataset.pentry };
+        const next = r.team.findIndex((x, j) => !x && j > pickSlot);
+        pickSlot = next >= 0 ? next : null; pickQ = '';
+        return draw();
+      }
+      // one Mega per team (Lee): turning one on turns any other off
+      if (b.dataset.smega) {
+        const [i, k] = b.dataset.smega.split('|'); const s = r.team[Number(i)];
+        if (s.mega === k) delete s.mega;
+        else { r.team.forEach((x) => { if (x) delete x.mega; }); s.mega = k; }
+        return draw();
+      }
+      if (b.dataset.sshadow) { const s = r.team[Number(b.dataset.sshadow)]; if (s.kind === 'shadow') delete s.kind; else { s.kind = 'shadow'; delete s.mega; } return draw(); }
+      if (b.id === 'rqShotDel') { r._shot = null; return draw(); }
       if (b.id === 'rqLastTeam') {
         const g = groups().find((x) => x.key === bossKey(r));
         const prev = g && g.list.find((x) => x.id !== r.id && hasTeam(x));
         if (!prev) { alert('No earlier attempt against this boss has a team yet.'); return; }
-        r.team = prev.team.map((s) => (s ? Object.assign({}, s) : null));
-        for (let i = 0; i < 6; i++) delete r['_slot' + i];
+        r.team = prev.team.map((s) => (s ? JSON.parse(JSON.stringify(s)) : null));
         return draw();
       }
-      if (b.id === 'rqClearTeam') { r.team = [null, null, null, null, null, null]; for (let i = 0; i < 6; i++) delete r['_slot' + i]; return draw(); }
-      if (b.id === 'rqCancel') return opts.onDone && opts.onDone(null);
+      if (b.id === 'rqClearTeam') { r.team = [null, null, null, null, null, null]; pickSlot = null; return draw(); }
+      if (b.id === 'rqCancel' || b.dataset.cancel) return opts.onDone && opts.onDone(null);
       if (b.id === 'rqDelete') {
         if (!confirm('Delete this raid?')) return;
+        dropShot(raid && raid.shot, r.id);
         Store.deleteRaid(r.id);
         return opts.onDone && opts.onDone(null, 'deleted');
       }
@@ -461,14 +575,22 @@ window.Raids = (function () {
         if (r.win == null) { alert('Tap Win or Loss.'); return; }
         const tl = parseTime(r.timeText);
         if (tl === null) { alert('The time should look like 1:42 (or just 142).'); return; }
-        const missing = applySlots();
-        if (missing.length) { draw(); alert(`Couldn't find ${missing.join(', ')}. Pick from the suggestions as you type.`); return; }
         r.time = tl;
         delete r.timeText;
         r.effects = (r.effects || []).filter((k) => k !== 'dpunch' || r.tier === 'mega');
         r.team = r.team.map((s) => (s && s.uid && !s.snap ? snapOf(s) : s));
         if (isNew) r.from = PHONE ? 'phone' : 'pc';
+        // the screenshot: a new one waits on this device until sync sends it; a removed one's gist is deleted
+        const oldShot = (raid && raid.shot) || '';
+        const data = r._shot || null;
+        if (data) r.shot = 'pending';
+        else if (r._shot === null) r.shot = '';
+        else if (opts.team && oldShot && (r._drop !== undefined ? r._drop : hasTeam(r))) r.shot = '';
+        delete r._shot; delete r._drop;
+        if (!r.shot) delete r.shot;
         const saved = Store.putRaid(r);
+        if (oldShot && oldShot !== (saved.shot || '')) dropShot(oldShot, saved.id);
+        if (data) Shots.put(saved.id, data).then(() => window.RaidSync && RaidSync.connected() && RaidSync.sync());
         return opts.onDone && opts.onDone(saved);
       }
     };
@@ -544,7 +666,7 @@ window.Raids = (function () {
       <span class="a-res ${r.win ? 'win' : 'loss'}">${r.win ? 'Win' : 'Loss'}</span>
       <span class="a-time">${fmtTime(r.time) || '—'}${r === best ? ' 🏆' : ''}${timeBar(r)}</span>
       <span class="a-moves">${moveLine([r.fast, r.charged], r.weather) || '<span class="hint">moves not noted</span>'}</span>
-      <span class="a-team">${teamHTML(r.team, true)}</span>
+      <span class="a-team">${teamHTML(r.team, true)}${shotTag(r)}</span>
       <span class="a-note hint">${weatherIcon(r.weather, 'sm')}${effectTags(r)}${esc(r.note || '')}</span>
     </button>`;
   }
@@ -579,7 +701,6 @@ window.Raids = (function () {
   function editPC(raid, after) {
     const d = $('raidDlg');
     pickCache = null;
-    $('raidPick').innerHTML = [...pickList().keys()].map((l) => `<option value="${esc(l)}">`).join('');
     form($('raidForm'), raid, { team: true, focus: !raid, onDone: (saved) => { d.close(); if (saved) openKey = bossKey(saved); renderPC(); if (after) after(saved); } });
     d.showModal();
   }
@@ -602,39 +723,86 @@ window.Raids = (function () {
   }
 
   // ---- phone: raid.html ----
+  // Three screens (Lee, 2026-12-19): home (log a raid, another attempt, recent attempts), the entry form (with a way
+  // back), and a read-only view of a saved raid with an Edit button, so a saved one isn't changed by accident.
   function initPhone() {
     syncChip($('syncChip'));
     $('syncChip').onclick = syncSetup;
     const toast = (t) => { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 2500); };
-    let editing = false;
     const newest = () => Store.raids().slice().sort((a, b) => ((b.added || '') > (a.added || '') ? 1 : -1));
-    // a new attempt keeps the last boss and weather, since repeat attempts are the usual case
+    // another attempt keeps the last boss, tier and weather, since repeat attempts are the usual case
     const fresh = (prev) => ({ date: today(), boss: prev ? prev.boss : '', mega: prev ? prev.mega || '' : '', shadow: prev ? !!prev.shadow : false, tier: prev ? prev.tier || '' : '',
       win: null, time: '', fast: '', charged: '', weather: prev ? prev.weather || '' : '', note: '', team: [] });
-    function show(raid) {
-      editing = !!(raid && raid.id);
-      form($('quick'), raid, { title: editing, cancel: editing, focus: false, onDone: (saved, how) => {
+    const top = () => window.scrollTo({ top: 0 });
+    let screen = 'home';
+    function home(stay) {
+      screen = 'home';
+      const last = newest()[0];
+      $('quick').innerHTML = `<div class="home-actions">
+          <button type="button" class="btn big" id="phNew">+ Log a raid</button>
+          ${last && BYID[last.boss] ? `<button type="button" class="btn big ghost again" id="phAgain">${bossImg(last, 'ico sm')}<span>Another attempt vs ${esc(bossName(last))}</span></button>` : ''}
+        </div>`;
+      $('recent').hidden = false;
+      recent();
+      if (!stay) top();
+    }
+    function edit(raid) {
+      screen = 'form';
+      const editing = !!raid.id;
+      $('recent').hidden = true;
+      form($('quick'), raid, { back: true, cancel: false, focus: !raid.boss, onDone: (saved, how) => {
         if (saved) toast(editing ? 'Changes saved ✓' : `Saved ✓ ${saved.win ? 'Win' : 'Loss'}${saved.time !== '' ? ' in ' + fmtTime(saved.time) : ''}`);
         if (how === 'deleted') toast('Deleted');
-        show(fresh(editing ? newest()[0] : saved));
-        recent();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (editing && how !== 'deleted') view(saved || Store.raids().find((x) => x.id === raid.id)); else home();
       } });
+      top();
     }
+    function view(r) {
+      if (!r) return home();
+      screen = 'view';
+      $('recent').hidden = true;
+      const fx = effectTags(r);
+      $('quick').innerHTML = `<button type="button" class="btn ghost back" id="phBack">← Back</button>
+        <div class="raid-view${r.shadow ? ' shadow' : ''}">
+          <div class="boss-pick">${bossImg(r, 'ico big')}<div class="boss-pick-name"><b>${esc(bossName(r))} ${tierBadge(r)}${shadowMark(r)}</b><span class="hint">${dayLabel(r.date)}</span></div></div>
+          <div class="rv-res"><span class="a-res ${r.win ? 'win' : 'loss'}">${r.win ? 'Win' : 'Loss'}</span><span class="best-time">${fmtTime(r.time) || '—'}</span>${timeBar(r, true)}</div>
+          <div class="rv-line"><span class="hint">Boss's moves</span> ${moveLine([r.fast, r.charged], r.weather) || '<span class="hint">not noted</span>'}</div>
+          ${r.weather ? `<div class="rv-line"><span class="hint">Weather</span> ${weatherIcon(r.weather)} ${WNAME[r.weather]}</div>` : ''}
+          ${fx ? `<div class="rv-line"><span class="hint">Adventure effect</span> ${fx}</div>` : ''}
+          ${r.note ? `<div class="rv-line"><span class="hint">Note</span> ${esc(r.note)}</div>` : ''}
+          <div class="rv-line"><span class="hint">Team</span> ${hasTeam(r) ? teamHTML(r.team) : '<span class="hint">to be filled in on the PC</span>'}</div>
+          ${r.shot ? '<img id="phShot" class="shot-thumb" alt="Team screenshot">' : ''}
+        </div>
+        <div class="row rq-actions"><button type="button" class="btn big" id="phEdit">Edit</button><button type="button" class="btn ghost" id="phBack2">Back</button></div>`;
+      loadShot(r, $('phShot'));
+      $('quick').dataset.raid = r.id;
+      top();
+    }
+    $('quick').addEventListener('click', (ev) => {
+      const id = ev.target.closest('button') && ev.target.closest('button').id;
+      if (ev.target.classList.contains('shot-thumb') && screen === 'view') ev.target.classList.toggle('zoom');
+      if (id === 'phNew') edit(fresh(null));
+      if (id === 'phAgain') edit(fresh(newest()[0]));
+      if (id === 'phBack' || id === 'phBack2') home();
+      if (id === 'phEdit') edit(Store.raids().find((x) => x.id === $('quick').dataset.raid));
+    });
     function recent() {
       const list = newest().slice(0, 20);
-      $('recent').innerHTML = list.length ? `<h3>Recent attempts</h3>${list.map((r) => { const e = BYID[r.boss]; return `<button type="button" class="recent-row${r.shadow ? ' shadow' : ''}" data-raid="${esc(r.id)}">
-        ${bossImg(r, 'ico sm')}<span class="r-name">${esc(bossName(r))} ${tierBadge(r)}${shadowMark(r)}${weatherIcon(r.weather, 'sm')}<br><span class="hint">${dayLabel(r.date)}${r.fast || r.charged ? ' · ' + moveLine([r.fast, r.charged], r.weather) : ''}${effectTags(r)}</span></span>
-        <span class="a-res ${r.win ? 'win' : 'loss'}">${r.win ? 'Win' : 'Loss'}</span><span class="a-time">${fmtTime(r.time)}${timeBar(r)}</span></button>`; }).join('')}` : '';
+      $('recent').innerHTML = list.length ? `<h3>Recent attempts</h3>${list.map((r) => `<button type="button" class="recent-row${r.shadow ? ' shadow' : ''}" data-raid="${esc(r.id)}">
+        ${bossImg(r, 'ico sm')}<span class="r-name">${esc(bossName(r))} ${tierBadge(r)}${shadowMark(r)}${weatherIcon(r.weather, 'sm')}${r.shot ? ' 📷' : ''}<br><span class="hint">${dayLabel(r.date)}${r.fast || r.charged ? ' · ' + moveLine([r.fast, r.charged], r.weather) : ''}${effectTags(r)}</span></span>
+        <span class="a-res ${r.win ? 'win' : 'loss'}">${r.win ? 'Win' : 'Loss'}</span><span class="a-time">${fmtTime(r.time)}${timeBar(r)}</span></button>`).join('')}` : '<p class="hint">No raids logged yet.</p>';
     }
     $('recent').addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-raid]'); if (!b) return;
-      show(Store.raids().find((r) => r.id === b.dataset.raid));
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      view(Store.raids().find((r) => r.id === b.dataset.raid));
     });
-    Store.on((ev) => { if (ev === 'raids') recent(); });
-    show(fresh(newest()[0]));
-    recent();
+    // a sync that brings changes refreshes what's on screen, but never a form being filled in
+    Store.on((ev) => {
+      if (ev !== 'raids') return;
+      if (screen === 'home') home(true);
+      else if (screen === 'view') { const r = Store.raids().find((x) => x.id === $('quick').dataset.raid); if (r) { const y = window.scrollY; view(r); window.scrollTo({ top: y }); } else home(); }
+    });
+    home();
     const nudge = () => { $('syncNudge').hidden = RaidSync.connected(); };
     $('syncNudge').onclick = syncSetup;
     RaidSync.on(nudge); nudge();

@@ -496,3 +496,43 @@ body.phone { font-size: 16px; }
 .pill.shadow-pill.on { background: #4a2470; border-color: #4a2470; color: #fff; }
 .boss-card.shadow, .recent-row.shadow { background: linear-gradient(90deg, color-mix(in srgb, #5f238c 16%, var(--panel)), var(--panel) 70%); border-color: color-mix(in srgb, #5f238c 45%, var(--line)); }
 .boss-card.shadow.cleared { border-left-color: var(--have); }
+
+/* ---- Raid log: phone home/view screens, team screenshot, team picker (2026-12-19) ---- */
+.btn.back { align-self: flex-start; margin-bottom: 4px; }
+.home-actions { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 4px; }
+.home-actions .btn.big { width: 100%; justify-content: center; font-size: 18px; padding: 14px; }
+.home-actions .again { display: flex; align-items: center; gap: 10px; }
+.raid-view { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.raid-view.shadow { background: linear-gradient(90deg, color-mix(in srgb, #5f238c 16%, var(--panel)), var(--panel) 70%); border-color: color-mix(in srgb, #5f238c 45%, var(--line)); }
+.rv-res { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 18px; }
+.rv-res .tbar { flex: 1; min-width: 120px; }
+.rv-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rv-line > .hint:first-child { min-width: 7.5em; }
+.team-view { display: grid; grid-template-columns: 1fr; gap: 6px; width: 100%; }
+.tv-mon { display: flex; align-items: center; gap: 8px; }
+.shot-row { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.shot-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.shot-btns label.btn { cursor: pointer; }
+.shot-thumb { max-height: 180px; max-width: 100%; border-radius: 8px; border: 1px solid var(--line); cursor: zoom-in; }
+.shot-thumb.zoom { max-height: none; width: min(100%, 520px); cursor: zoom-out; }
+.chk { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 14px; }
+.tag.shot { background: color-mix(in srgb, var(--accent, #2f6fdf) 14%, var(--panel)); }
+.tslot { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); min-height: 52px; }
+.tslot.on { outline: 2px solid var(--accent, #2f6fdf); }
+.tslot.shadow { background: linear-gradient(90deg, color-mix(in srgb, #5f238c 14%, var(--panel)), var(--panel) 70%); }
+.tslot.empty { justify-content: center; align-items: center; font: inherit; color: var(--muted, #777); border-style: dashed; cursor: pointer; }
+.tslot-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.tslot-edit { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; font-size: 13px; }
+.tslot-edit input { width: 5em; }
+.tslot-edit input, .tslot-edit select { font: inherit; padding: 3px 4px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); max-width: 11em; }
+.tslot-act { display: flex; flex-direction: column; gap: 4px; }
+.tslot-act .btn { padding: 2px 8px; font-size: 12px; }
+.seg-row.small .pill { padding: 2px 8px; font-size: 12px; }
+.tpick { margin-top: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.tpick .row input { flex: 1; }
+.pick-list { display: flex; flex-direction: column; gap: 3px; max-height: 300px; overflow: auto; margin: 4px 0 8px; }
+.pick-row { display: flex; align-items: center; gap: 10px; text-align: left; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; cursor: pointer; }
+.pick-row:hover { border-color: var(--accent, #2f6fdf); }
+.pick-row > span:nth-child(2) { flex: 1; min-width: 0; }
+.pick-row.shadow { background: linear-gradient(90deg, color-mix(in srgb, #5f238c 14%, var(--panel)), var(--panel) 70%); }
+.tslot .seg-row.small .pill { padding: 2px 10px; font-size: 12px; min-height: 0; height: auto; border-radius: 999px; }

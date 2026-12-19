@@ -51,7 +51,14 @@ window.Raids = (function () {
   const moveName = (id) => (MOVES[id] && MOVES[id].n) || String(id || '').replace(/_FAST$/, '').toLowerCase().replace(/(^|_)(\w)/g, (_, a, b) => (a ? ' ' : '') + b.toUpperCase());
   // a move's type icon (img/types/, the same ones the Catalog uses), shown before its name
   const moveType = (id) => { const t = MOVES[id] && MOVES[id].t; return t ? `<img class="mt-ico" src="img/types/${t.toLowerCase()}.webp" alt="${esc(t)}" title="${esc(t)}">` : ''; };
-  const moveLine = (ids) => ids.filter(Boolean).map((id) => `<span class="mv-name">${moveType(id)}${esc(moveName(id))}</span>`).join(' ');
+  // which move types each weather boosts (the game's rule)
+  const BOOST = { sunny: ['Fire', 'Grass', 'Ground'], rainy: ['Water', 'Electric', 'Bug'], partly: ['Normal', 'Rock'],
+    cloudy: ['Fairy', 'Fighting', 'Poison'], windy: ['Dragon', 'Flying', 'Psychic'], snow: ['Ice', 'Steel'], fog: ['Dark', 'Ghost'] };
+  const boosted = (id, w) => !!(w && MOVES[id] && (BOOST[w] || []).includes(MOVES[id].t));
+  // the boss's moves in a list; with the raid's weather, a boosted move is marked (Lee: for looking back, not while entering)
+  const moveLine = (ids, w) => ids.filter(Boolean).map((id) => boosted(id, w)
+    ? `<span class="mv-name boosted" title="Weather boosted (${WNAME[w]})">${moveType(id)}${esc(moveName(id))}<img class="boost-ico" src="img/weather/${w}.webp" alt="boosted"></span>`
+    : `<span class="mv-name">${moveType(id)}${esc(moveName(id))}</span>`).join(' ');
   const megaKeys = (e) => (e && e.ms ? (e.megas && e.megas.length > 1 ? e.megas : Object.keys(e.ms).slice(0, 1)) : []);
   const megaLabel = (e, k) => (e.primal ? 'Primal' : k === 'M' ? 'Mega' : 'Mega ' + k);
   const entryName = (e) => e.name + (e.form ? ` (${e.form})` : '');
@@ -512,7 +519,7 @@ window.Raids = (function () {
       <span class="a-date">${dayLabel(r.date)}</span>
       <span class="a-res ${r.win ? 'win' : 'loss'}">${r.win ? 'Win' : 'Loss'}</span>
       <span class="a-time">${fmtTime(r.time) || '—'}${r === best ? ' 🏆' : ''}${timeBar(r)}</span>
-      <span class="a-moves">${moveLine([r.fast, r.charged]) || '<span class="hint">moves not noted</span>'}</span>
+      <span class="a-moves">${moveLine([r.fast, r.charged], r.weather) || '<span class="hint">moves not noted</span>'}</span>
       <span class="a-team">${teamHTML(r.team, true)}</span>
       <span class="a-note hint">${weatherIcon(r.weather, 'sm')}${esc(r.note || '')}</span>
     </button>`;
@@ -593,7 +600,7 @@ window.Raids = (function () {
     function recent() {
       const list = newest().slice(0, 20);
       $('recent').innerHTML = list.length ? `<h3>Recent attempts</h3>${list.map((r) => { const e = BYID[r.boss]; return `<button type="button" class="recent-row" data-raid="${esc(r.id)}">
-        ${img(e ? icon(e, r.mega) : null, 'ico sm', '')}<span class="r-name">${esc(bossName(r))} ${tierBadge(r)}${weatherIcon(r.weather, 'sm')}<br><span class="hint">${dayLabel(r.date)}${r.fast || r.charged ? ' · ' + moveLine([r.fast, r.charged]) : ''}</span></span>
+        ${img(e ? icon(e, r.mega) : null, 'ico sm', '')}<span class="r-name">${esc(bossName(r))} ${tierBadge(r)}${weatherIcon(r.weather, 'sm')}<br><span class="hint">${dayLabel(r.date)}${r.fast || r.charged ? ' · ' + moveLine([r.fast, r.charged], r.weather) : ''}</span></span>
         <span class="a-res ${r.win ? 'win' : 'loss'}">${r.win ? 'Win' : 'Loss'}</span><span class="a-time">${fmtTime(r.time)}${timeBar(r)}</span></button>`; }).join('')}` : '';
     }
     $('recent').addEventListener('click', (ev) => {

@@ -474,3 +474,5 @@ body.phone { font-size: 16px; }
 .pill.mv { display: inline-flex; align-items: center; }
 .mv-name { white-space: nowrap; margin-right: 8px; }
 .mv-name .mt-ico { width: 16px; height: 16px; margin-right: 3px; }
+.mv-name.boosted { background: color-mix(in srgb, #f5b800 22%, transparent); border: 1px solid #e0a020; border-radius: 99px; padding: 1px 4px 1px 3px; }
+.boost-ico { width: 16px; height: 16px; object-fit: contain; vertical-align: middle; margin-left: 3px; }

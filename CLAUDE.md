@@ -135,6 +135,8 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
   by Lee (not in PokeMiners' Images), 96px trimmed WebP, listed in `TIER_PICS`.
 - Weather is picked by icon (Lee): `img/weather/{sunny,rainy,partly,cloudy,windy,snow,fog}.webp` from PokeMiners
   `Images/Weather/weatherIcon_large_*Day.png`.
+- Weather boost (Lee): in attempt lists (not the entry form) a boss move whose type the raid's weather boosts gets a gold
+  outline + that weather's icon (`BOOST` in raids.js).
 - Time bar: share of the tier's time limit used (green < 50%, amber < 80%, red), with "time left" on the form and boss page.
 
 ## Save shape (`data/go-tool.json`)

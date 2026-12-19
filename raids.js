@@ -246,7 +246,8 @@ window.Raids = (function () {
     if (slot.uid) {
       const m = Store.mons().find((x) => x.uid === slot.uid);
       if (m) { for (const [l, s] of pickList()) if (s.uid === slot.uid && (s.mega || '') === (slot.mega || '')) return l; return monLabel(m, slot.mega) || '?'; }
-      return '(a Pokémon no longer logged)';
+      const x = slotInfo(slot);
+      return x ? x.name + (x.cp ? ` · CP ${x.cp}` : '') : '(a Pokémon no longer logged)';
     }
     const e = BYID[slot.entry];
     return e ? (slot.kind === 'shadow' ? 'Shadow ' : '') + (slot.mega ? megaLabel(e, slot.mega) + ' ' : '') + entryName(e) : '?';
@@ -273,20 +274,36 @@ window.Raids = (function () {
     if (!slot || !slot.uid) return slot;
     const m = Store.mons().find((x) => x.uid === slot.uid);
     if (!m) return slot;
-    return Object.assign({}, slot, { snap: { cp: m.cp || '', fast: m.fast || '', charged: (m.charged || []).filter(Boolean) } });
+    // the species and kind travel with the snapshot, since the phone has no logged Pokémon to look them up in
+    return Object.assign({}, slot, { snap: { entry: m.entry, kind: window.Catalog ? Catalog.kindOf(m) : m.kind || 'regular',
+      cp: m.cp || '', fast: m.fast || '', charged: (m.charged || []).filter(Boolean) } });
+  }
+  // teams saved before the snapshot carried the species: add it, so they show on the phone too
+  function backfillSnaps() {
+    for (const r of Store.raids()) {
+      if (!(r.team || []).some((x) => x && x.uid && (!x.snap || !x.snap.entry) && Store.mons().some((m) => m.uid === x.uid))) continue;
+      r.team = r.team.map((x) => {
+        if (!x || !x.uid || (x.snap && x.snap.entry)) return x;
+        const now = snapOf({ uid: x.uid }).snap;
+        if (!now) return x;
+        // keep the CP and moves as they were when the team was saved; only add the species and kind
+        return Object.assign({}, x, { snap: Object.assign({}, now, x.snap || {}, { entry: now.entry, kind: now.kind }) });
+      });
+      Store.putRaid(r);
+    }
   }
   function slotEntry(slot) {
     if (!slot) return null;
     const m = slot.uid ? Store.mons().find((x) => x.uid === slot.uid) : null;
-    return BYID[m ? m.entry : slot.entry] || null;
+    return BYID[m ? m.entry : slot.entry || (slot.snap && slot.snap.entry)] || null;
   }
   // what a slot shows: species, kind, CP and moves (a logged Pokémon's snapshot, else what was typed in)
   function slotInfo(s) {
     if (!s) return null;
     const m = s.uid ? Store.mons().find((x) => x.uid === s.uid) : null;
-    const e = BYID[m ? m.entry : s.entry];
+    const e = BYID[m ? m.entry : s.entry || (s.snap && s.snap.entry)];
     if (!e) return null;
-    const kind = m ? (window.Catalog ? Catalog.kindOf(m) : m.kind || 'regular') : s.kind || 'regular';
+    const kind = m ? (window.Catalog ? Catalog.kindOf(m) : m.kind || 'regular') : s.kind || (s.snap && s.snap.kind) || 'regular';
     const snap = s.snap || (m ? { cp: m.cp, fast: m.fast, charged: m.charged } : s);
     let megas = [];
     if (kind !== 'shadow' && e.ms) {
@@ -706,6 +723,8 @@ window.Raids = (function () {
   }
   function initPC() {
     if (!$('view-raids')) return;
+    backfillSnaps();
+    Store.on((ev) => { if (ev === 'loaded') backfillSnaps(); });
     $('raidSearch').addEventListener('input', (ev) => { pcQuery = ev.target.value; openKey = null; renderPC(); });
     $('raidShow').addEventListener('change', (ev) => { pcShow = ev.target.value; openKey = null; renderPC(); });
     $('raidLog').onclick = () => editPC(null);

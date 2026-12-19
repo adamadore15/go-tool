@@ -12,6 +12,7 @@
 //   tier: '1' | '3' | 'mega' | 'legendary' (Lee's four, from Bulbapedia's Raid Battle (GO) table),
 //   win: true | false, time: seconds elapsed (number, may have tenths) | '',
 //   fast, charged: the boss's moves (ids in moves.js) | '', weather: key of WEATHER | '',
+//   effects: ['blade' | 'bash' | 'dpunch'] adventure effects used (Dynamic Punch+ only in Mega raids),
 //   team: [slot x6] (slot = { uid, mega?, snap: { cp, fast, charged } } a logged Pokémon, its moves and CP as they were
 //         when the team was filled in | { entry, kind?: 'shadow', mega? } a Pokémon typed by name | null),
 //   note, from: 'phone' | 'pc' }
@@ -54,10 +55,19 @@ window.Raids = (function () {
   // which move types each weather boosts (the game's rule)
   const BOOST = { sunny: ['Fire', 'Grass', 'Ground'], rainy: ['Water', 'Electric', 'Bug'], partly: ['Normal', 'Rock'],
     cloudy: ['Fairy', 'Fighting', 'Poison'], windy: ['Dragon', 'Flying', 'Psychic'], snow: ['Ice', 'Steel'], fog: ['Dark', 'Ghost'] };
+  // adventure effects Lee uses (2026-12-19); Dynamic Punch+ only exists in Mega raids
+  const EFFECTS = [
+    { k: 'blade', n: 'Behemoth Blade', t: 'Steel' },
+    { k: 'bash', n: 'Behemoth Bash', t: 'Steel' },
+    { k: 'dpunch', n: 'Dynamic Punch+', t: 'Fighting', mega: true },
+  ];
+  const typeImg = (t, cls) => `<img class="${cls || 'mt-ico'}" src="img/types/${t.toLowerCase()}.webp" alt="${t}">`;
+  const effectTags = (r) => (r.effects || []).map((k) => EFFECTS.find((x) => x.k === k)).filter(Boolean)
+    .map((x) => `<span class="fx-tag" title="Adventure effect">${typeImg(x.t)}${x.n}</span>`).join('');
   const boosted = (id, w) => !!(w && MOVES[id] && (BOOST[w] || []).includes(MOVES[id].t));
   // the boss's moves in a list; with the raid's weather, a boosted move is marked (Lee: for looking back, not while entering)
   const moveLine = (ids, w) => ids.filter(Boolean).map((id) => boosted(id, w)
-    ? `<span class="mv-name boosted" title="Weather boosted (${WNAME[w]})">${moveType(id)}${esc(moveName(id))}<img class="boost-ico" src="img/weather/${w}.webp" alt="boosted"></span>`
+    ? `<span class="mv-name boosted" title="Weather boosted (${WNAME[w]})">${moveType(id)}${esc(moveName(id))}</span>`
     : `<span class="mv-name">${moveType(id)}${esc(moveName(id))}</span>`).join(' ');
   const megaKeys = (e) => (e && e.ms ? (e.megas && e.megas.length > 1 ? e.megas : Object.keys(e.ms).slice(0, 1)) : []);
   const megaLabel = (e, k) => (e.primal ? 'Primal' : k === 'M' ? 'Mega' : 'Mega ' + k);
@@ -335,6 +345,10 @@ window.Raids = (function () {
           <label class="big-label">Weather <span class="hint">(optional)</span></label>
           <div class="pills weather">${WEATHER.map(([k, n]) => `<button type="button" class="pill w-pill${r.weather === k ? ' on' : ''}" data-weather="${k}" title="${n}" aria-label="${n}">${weatherIcon(k)}</button>`).join('')}</div>
         </section>
+        <section class="rq-sec">
+          <label class="big-label">Adventure effects <span class="hint">(optional)</span></label>
+          <div class="pills">${EFFECTS.filter((x) => !x.mega || r.tier === 'mega').map((x) => `<button type="button" class="pill mv${(r.effects || []).includes(x.k) ? ' on' : ''}" data-effect="${x.k}">${typeImg(x.t)}${x.n}</button>`).join('')}</div>
+        </section>
         ${opts.team ? `<section class="rq-sec">
           <label class="big-label">Your team <span class="hint">(type to search your logged Pokémon, or any Pokémon)</span></label>
           <div class="team-grid">${r.team.map((old, i) => {
@@ -417,6 +431,7 @@ window.Raids = (function () {
       if (b.dataset.win) { r.win = b.dataset.win === '1'; return draw(); }
       if (b.dataset.fast) { r.fast = r.fast === b.dataset.fast ? '' : b.dataset.fast; return draw(); }
       if (b.dataset.charged) { r.charged = r.charged === b.dataset.charged ? '' : b.dataset.charged; return draw(); }
+      if (b.dataset.effect) { const fx = new Set(r.effects || []); fx.has(b.dataset.effect) ? fx.delete(b.dataset.effect) : fx.add(b.dataset.effect); r.effects = EFFECTS.map((x) => x.k).filter((k) => fx.has(k)); return draw(); }
       if (b.dataset.weather) { r.weather = r.weather === b.dataset.weather ? '' : b.dataset.weather; return draw(); }
       if (b.id === 'rqLastTeam') {
         const g = groups().find((x) => x.key === bossKey(r));
@@ -442,6 +457,7 @@ window.Raids = (function () {
         if (missing.length) { draw(); alert(`Couldn't find ${missing.join(', ')}. Pick from the suggestions as you type.`); return; }
         r.time = tl;
         delete r.timeText;
+        r.effects = (r.effects || []).filter((k) => k !== 'dpunch' || r.tier === 'mega');
         r.team = r.team.map((s) => (s && s.uid && !s.snap ? snapOf(s) : s));
         if (isNew) r.from = PHONE ? 'phone' : 'pc';
         const saved = Store.putRaid(r);
@@ -521,7 +537,7 @@ window.Raids = (function () {
       <span class="a-time">${fmtTime(r.time) || '—'}${r === best ? ' 🏆' : ''}${timeBar(r)}</span>
       <span class="a-moves">${moveLine([r.fast, r.charged], r.weather) || '<span class="hint">moves not noted</span>'}</span>
       <span class="a-team">${teamHTML(r.team, true)}</span>
-      <span class="a-note hint">${weatherIcon(r.weather, 'sm')}${esc(r.note || '')}</span>
+      <span class="a-note hint">${weatherIcon(r.weather, 'sm')}${effectTags(r)}${esc(r.note || '')}</span>
     </button>`;
   }
   function bossPage(g) {
@@ -600,7 +616,7 @@ window.Raids = (function () {
     function recent() {
       const list = newest().slice(0, 20);
       $('recent').innerHTML = list.length ? `<h3>Recent attempts</h3>${list.map((r) => { const e = BYID[r.boss]; return `<button type="button" class="recent-row" data-raid="${esc(r.id)}">
-        ${img(e ? icon(e, r.mega) : null, 'ico sm', '')}<span class="r-name">${esc(bossName(r))} ${tierBadge(r)}${weatherIcon(r.weather, 'sm')}<br><span class="hint">${dayLabel(r.date)}${r.fast || r.charged ? ' · ' + moveLine([r.fast, r.charged], r.weather) : ''}</span></span>
+        ${img(e ? icon(e, r.mega) : null, 'ico sm', '')}<span class="r-name">${esc(bossName(r))} ${tierBadge(r)}${weatherIcon(r.weather, 'sm')}<br><span class="hint">${dayLabel(r.date)}${r.fast || r.charged ? ' · ' + moveLine([r.fast, r.charged], r.weather) : ''}${effectTags(r)}</span></span>
         <span class="a-res ${r.win ? 'win' : 'loss'}">${r.win ? 'Win' : 'Loss'}</span><span class="a-time">${fmtTime(r.time)}${timeBar(r)}</span></button>`; }).join('')}` : '';
     }
     $('recent').addEventListener('click', (ev) => {

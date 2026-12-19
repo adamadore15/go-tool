@@ -476,3 +476,7 @@ body.phone { font-size: 16px; }
 .mv-name .mt-ico { width: 16px; height: 16px; margin-right: 3px; }
 .mv-name.boosted { background: color-mix(in srgb, #f5b800 22%, transparent); border: 1px solid #e0a020; border-radius: 99px; padding: 1px 4px 1px 3px; }
 .boost-ico { width: 16px; height: 16px; object-fit: contain; vertical-align: middle; margin-left: 3px; }
+.fx-tag { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: var(--ink); border: 1px solid var(--line);
+  border-radius: 99px; padding: 1px 8px 1px 3px; margin-right: 6px; white-space: nowrap; vertical-align: middle; }
+.fx-tag .mt-ico { width: 14px; height: 14px; margin: 0; }
+.a-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }

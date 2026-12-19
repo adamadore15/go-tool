@@ -136,7 +136,9 @@ Sister project: **Trainer's Table** (`adamadore15/trainers-table`, Pokémon TCG)
 - Weather is picked by icon (Lee): `img/weather/{sunny,rainy,partly,cloudy,windy,snow,fog}.webp` from PokeMiners
   `Images/Weather/weatherIcon_large_*Day.png`.
 - Weather boost (Lee): in attempt lists (not the entry form) a boss move whose type the raid's weather boosts gets a gold
-  outline + that weather's icon (`BOOST` in raids.js).
+  outline (`BOOST` in raids.js); the weather icon already shows on the row, so none beside the move (Lee).
+- Adventure effects (Lee): optional toggles `effects: ['blade','bash','dpunch']` = Behemoth Blade, Behemoth Bash,
+  Dynamic Punch+ (Mega raids only; dropped on save otherwise). Shown as tags with their type icon (`EFFECTS` in raids.js).
 - Time bar: share of the tier's time limit used (green < 50%, amber < 80%, red), with "time left" on the form and boss page.
 
 ## Save shape (`data/go-tool.json`)
